@@ -60,6 +60,8 @@
             sessionStorage.removeItem('faydaError');
             sessionStorage.removeItem('eriffState');
             sessionStorage.removeItem('railEriffOpen');
+            sessionStorage.removeItem('toloState');
+            sessionStorage.removeItem('railToloOpen');
             sessionStorage.removeItem('savingsReturn');
             sessionStorage.setItem(RUN_KEY, '1');
         } catch (e) {}
@@ -101,7 +103,7 @@
            right of the phone (desktop only, never part of an export).
            devNote(text) shows it, devNote() takes it away.
            **text** in a note is shown bold. */
-        devNote: function (text) {
+        devNote: function (text, action) {
             var note = document.getElementById('protoNote');
             if (!text) { if (note) note.remove(); return; }
             if (!note) {
@@ -116,6 +118,15 @@
             setTimeout(placeNote, 60);   // again once the page's own layout has settled
             var safe = String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
             note.querySelector('p').innerHTML = safe.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+            /* optional { label, run }: a button under the note, e.g. to fill demo data */
+            var btn = note.querySelector('.act');
+            if (action && action.label) {
+                if (!btn) { btn = document.createElement('button'); btn.type = 'button'; btn.className = 'act'; note.appendChild(btn); }
+                btn.textContent = action.label;
+                btn.onclick = function () { action.run(); };
+            } else if (btn) {
+                btn.remove();
+            }
             placeNote();
         }
     };
@@ -284,6 +295,22 @@
             '    letter-spacing: 0.3px;',
             '    color: #1c1c1c;',
             '}',
+            '.proto-note .act {',
+            '    display: block;',
+            '    width: 100%;',
+            '    margin-top: 10px;',
+            '    padding: 12px 16px;',
+            '    border: 1.5px dashed #C9B93A;',
+            '    border-radius: 12px;',
+            '    background: #FFFDE3;',
+            '    font-family: Barlow, sans-serif;',
+            '    font-size: 14px;',
+            '    font-weight: 700;',
+            '    letter-spacing: 0.6px;',
+            '    color: #5a4c00;',
+            '    cursor: pointer;',
+            '}',
+            '.proto-note .act:hover { background: #FFF7B0; }',
             /* no room beside the phone: no note */
             '@media (max-width: 1060px) { .proto-note { display: none; } }',
 
@@ -672,6 +699,17 @@
             + '<a class="proto-home" href="Eriff Loan.html?eriff=active"><span>LOANS ACTIVE</span></a>'
             + '<a class="proto-home" href="Eriff Loan.html?eriff=submitted"><span>ACTIVATION SUBMITTED</span></a>'
             + '<a class="proto-home" href="Eriff Loan.html?eriff=failed"><span>ACTIVATION FAILED</span></a>'
+            + '</div></div>'
+            /* TOLO Payment: toll wallet with RFID vehicle binding (URS v1.0) */
+            + '<div class="proto-fold" data-key="railToloOpen">'
+            + '<button class="proto-home proto-label" type="button" aria-expanded="false">TOLO PAYMENT</button>'
+            + '<div class="proto-sub2">'
+            + '<a class="proto-home" href="Tolo Payment.html?tolo=new"><span>FIRST USE &ndash; BIND VEHICLE</span></a>'
+            + '<a class="proto-home" href="Tolo Payment.html?tolo=active"><span>WALLET ACTIVE</span></a>'
+            + '<a class="proto-home" href="Tolo Payment.html?tolo=lowbal"><span>INSUFFICIENT BALANCE</span></a>'
+            + '<a class="proto-home" href="Tolo Payment.html?tolo=scanfail"><span>RFID SCAN FAILS</span></a>'
+            + '<a class="proto-home" href="Tolo Payment.html?tolo=bindfail"><span>BINDING FAILS</span></a>'
+            + '<a class="proto-home" href="Tolo Payment.html?tolo=topupfail"><span>TOP UP FAILS</span></a>'
             + '</div></div>'
             /* Global Vouchers: the happy path and each exception path */
             + '<div class="proto-fold" data-key="railVouchersOpen">'

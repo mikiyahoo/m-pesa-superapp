@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOLO Payment</title>
+    <!--
+        TOLO PAYMENT mini app (partner: Ethiopian Toll Roads Enterprise), built from
+        "URS for Tolo Mini App" v1.0.
+          Welcome            first visit: what TOLO does, BIND VEHICLE            (FR-001)
+          Bind vehicle       scan the RFID sticker, or enter details manually    (FR-002..FR-005)
+          Binding result     Account ID, Card Number, Plate, FINISH              (FR-006)
+          Wallet             balance, TOP UP, Manage Vehicles | Query History    (FR-007, section 8)
+          Top up             25 / 50 / 100 / 250 / 500 / 1,000 or other amount,
+                             M-PESA PIN, success with previous/new balance, or failure (FR-008..FR-012)
+          Toll at the gate   RFID detected -> toll deducted -> history + notification (section 6, 7)
+        Scenario from the sidebar: ?tolo=new | active | lowbal | scanfail | bindfail | topupfail
+    -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            /* M-PESA theme: primary = M-PESA green (TOLO orange stays only as a small brand accent) */
+            --navy: #1E9E4F;
+            --navy-2: #2FC56D;
+            --navy-tint: #E3F5EA;
+            --orange: #F7891E;
+            --orange-dark: #D96F06;
+            --orange-tint: #FFF1E3;
+            --green: #2FC56D;
+            --green-dark: #1E9E4F;
+            --green-tint: #E3F5EA;
+            --red: #E5383B;
+            --red-tint: #FDECEC;
+            --ink: #1c1c1c;
+            --ink-2: #4a4a4a;
+            --muted: #8f8f8f;
+            --line: #ECECEC;
+            --surface: #F5F7F9;
+        }
+        body { font-family: 'Barlow', sans-serif; background: #f0f0f0; display: flex; justify-content: center; align-items: center; min-height: 100vh; color: var(--ink); }
+        button, input { font-family: 'Barlow', sans-serif; }
+        button { cursor: pointer; }
+
+        .mobile-container { width: 360px; height: 808px; background: #ffffff; overflow: hidden; position: relative; box-shadow: 0 0 20px rgba(0,0,0,0.1); display: flex; flex-direction: column; }
+
+        /* ---------- Status bar ---------- */
+        .status-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px 4px 16px; flex-shrink: 0; background: #ffffff; color: #333333; }
+        .status-bar .time { font-size: 13px; font-weight: 600; }
+        .status-icons { display: flex; align-items: center; gap: 6px; }
+        .status-icons svg { width: 14px; height: 14px; fill: currentColor; display: block; }
+        .status-bar.on-navy { background: #26B262; color: #ffffff; }
+        .status-bar.on-dark { background: #0b0f14; color: #ffffff; }
+
+        /* ---------- Screens ---------- */
+        .step { display: none; flex: 1; min-height: 0; flex-direction: column; position: relative; overflow-y: auto; overflow-x: hidden; }
+        .step.active { display: flex; }
+        .step::-webkit-scrollbar, .scroll::-webkit-scrollbar { display: none; }
+        .step > * { flex-shrink: 0; }
+        .step > .scroll { flex-shrink: 1; }
+        .scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+
+        .bar { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 8px 12px; min-height: 52px; position: relative; }
+        .bar h2 { position: absolute; left: 56px; right: 100px; text-align: center; font-size: 17px; font-weight: 600; letter-spacing: 0.6px; color: #1c1c1c; text-transform: uppercase; pointer-events: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .bar.center h2 { left: 56px; right: 56px; }
+        .icon-btn { width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; display: flex; align-items: center; justify-content: center; position: relative; z-index: 1; }
+        .icon-btn:hover { background: #F2F4F3; }
+        .icon-btn svg { width: 22px; height: 22px; stroke: #2f2f2f; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .icon-btn.light svg { stroke: #ffffff; }
+        .icon-btn.light:hover { background: rgba(255,255,255,0.14); }
+        .spacer { width: 40px; }
+
+        /* mini app capsule (more / close), as on every super-app mini app */
+        .capsule { display: flex; align-items: center; height: 32px; border-radius: 16px; border: 1px solid #E1E5E3; background: rgba(255,255,255,0.92); position: relative; z-index: 1; }
+        .capsule button { width: 40px; height: 30px; border: 0; background: none; display: flex; align-items: center; justify-content: center; color: #1c1c1c; }
+        .capsule svg { width: 19px; height: 19px; }
+        .capsule .dots { fill: currentColor; }
+        .capsule .ring { fill: none; stroke: currentColor; stroke-width: 1.8; }
+        .capsule .ring .core { fill: currentColor; stroke: none; }
+        .capsule i { width: 1px; height: 16px; background: #E1E5E3; }
+        .capsule.light { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.32); }
+        .capsule.light button { color: #ffffff; }
+        .capsule.light i { background: rgba(255,255,255,0.32); }
+
+        /* ---------- Buttons ---------- */
+        .cta { height: 50px; border: none; border-radius: 25px; background: var(--green); color: #ffffff; font-size: 14.5px; font-weight: 700; letter-spacing: 1px; display: flex; align-items: center; justify-content: center; gap: 8px; position: relative; width: 100%; box-shadow: 0 6px 14px rgba(47, 197, 109, 0.28); }
+        .cta:disabled { background: #EEF0F2; color: #BFC4C9; box-shadow: none; cursor: default; }
+        .cta.orange { background: var(--green); box-shadow: 0 6px 14px rgba(47, 197, 109, 0.28); }   /* every action button is M-PESA green */
+        .cta.ghost { background: #ffffff; color: var(--green-dark); box-shadow: none; border: 1.5px solid #BFE8CF; }
+        .cta .arrow { position: absolute; right: 22px; width: 22px; height: 22px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .foot { padding: 10px 16px 16px 16px; display: flex; flex-direction: column; gap: 10px; background: #ffffff; }
+        .foot.row { flex-direction: row; }
+        .foot.row .cta { flex: 1; }
+        .text-btn { background: none; border: none; color: var(--navy-2); font-size: 14px; font-weight: 600; padding: 6px; }
+
+        /* ---------- Welcome ---------- */
+        .welcome-top { padding: 4px 24px 0 24px; text-align: center; }
+        .welcome-top img { width: 250px; display: block; margin: 40px auto 0 auto; }
+        .welcome-top h1 { font-size: 23px; font-weight: 600; margin-top: 30px; line-height: 1.25; }
+        .welcome-top p { font-size: 14px; color: var(--ink-2); margin-top: 8px; line-height: 1.5; }
+        .how { margin: 22px 16px 0 16px; border-radius: 14px; background: var(--surface); padding: 6px 14px; }
+        .how-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; }
+        .how-row + .how-row { border-top: 1px solid #E6EAEE; }
+        .how-row .n { width: 34px; height: 34px; border-radius: 50%; background: #ffffff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+        .how-row .n svg { width: 19px; height: 19px; stroke: var(--navy); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .how-row b { display: block; font-size: 14px; font-weight: 600; }
+        .how-row small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+        /* how it works: three numbered stops on a dashed road */
+        .steps3 { margin: 30px 16px 0 16px; padding: 16px 10px 18px 10px; border-radius: 16px; background: var(--surface); }
+        .steps-h { text-align: center; font-size: 12px; font-weight: 700; letter-spacing: 0.8px; color: #7a7a7a; text-transform: uppercase; }
+        .steps-row { position: relative; display: flex; justify-content: space-between; margin-top: 14px; }
+        .steps-row::before { content: ''; position: absolute; left: 16.6%; right: 16.6%; top: 27px; border-top: 2px dashed var(--orange); }
+        .st { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 4px; }
+        .st i { position: relative; width: 56px; height: 56px; border-radius: 50%; background: #ffffff; border: 1.5px solid #CDEBD9; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 10px rgba(30, 158, 79, 0.08); }
+        .st i svg { width: 26px; height: 26px; stroke: var(--navy); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .st em { position: absolute; right: -4px; top: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--orange); color: #ffffff; font-style: normal; font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center; border: 2px solid var(--surface); }
+        .st b { font-size: 13.5px; font-weight: 700; color: var(--ink); margin-top: 10px; }
+        .st small { font-size: 11.5px; color: var(--muted); margin-top: 3px; line-height: 1.35; max-width: 96px; }
+        .partner { text-align: center; font-size: 11.5px; color: var(--muted); margin: 16px 0 6px 0; }
+
+        /* ---------- Bind: method ---------- */
+        .lead { font-size: 14px; color: var(--ink-2); line-height: 1.5; padding: 4px 20px 0 20px; }
+        .method { display: flex; align-items: center; gap: 14px; width: calc(100% - 32px); margin: 14px 16px 0 16px; padding: 16px; border-radius: 14px; border: 1.5px solid var(--line); background: #ffffff; text-align: left; }
+        .method:hover { border-color: #BFE8CF; }
+        .method .ic { width: 48px; height: 48px; border-radius: 12px; background: var(--navy-tint); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .method .ic svg { width: 26px; height: 26px; stroke: var(--navy); stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .method .ic.orange { background: var(--orange-tint); }
+        .method .ic.orange svg { stroke: var(--orange-dark); }
+        .method > span:not(.ic) { flex: 1; min-width: 0; }   /* only the text fills the card */
+        .method .ic { flex: 0 0 48px; }
+        .method b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+        .method small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+        .method .tag { flex: 0 0 auto; padding: 3px 8px; border-radius: 6px; background: var(--green-tint); color: var(--green-dark); font-size: 10px; font-weight: 700; letter-spacing: 0.6px; align-self: flex-start; }
+        .method .chev { width: 18px; height: 18px; stroke: #b0b0b0; stroke-width: 2; fill: none; flex-shrink: 0; }
+        .sticker { margin: 22px 16px 0 16px; border-radius: 14px; background: var(--surface); padding: 14px; display: flex; gap: 12px; align-items: center; font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+        .sticker svg { width: 56px; height: 40px; flex-shrink: 0; }
+
+        /* ---------- Scan ---------- */
+        #stepScan { background: #0b0f14; }
+        #stepScan .bar h2 { color: #ffffff; }
+        .viewer { position: relative; flex: 1; min-height: 360px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; background: radial-gradient(120% 80% at 50% 40%, #2a3440 0%, #0b0f14 70%); }
+        .viewer .frame { position: relative; width: 250px; height: 160px; }
+        .viewer .frame i { position: absolute; width: 34px; height: 34px; border-color: #ffffff; border-style: solid; border-width: 0; }
+        .viewer .frame i:nth-child(1) { left: 0; top: 0; border-left-width: 4px; border-top-width: 4px; border-top-left-radius: 12px; }
+        .viewer .frame i:nth-child(2) { right: 0; top: 0; border-right-width: 4px; border-top-width: 4px; border-top-right-radius: 12px; }
+        .viewer .frame i:nth-child(3) { left: 0; bottom: 0; border-left-width: 4px; border-bottom-width: 4px; border-bottom-left-radius: 12px; }
+        .viewer .frame i:nth-child(4) { right: 0; bottom: 0; border-right-width: 4px; border-bottom-width: 4px; border-bottom-right-radius: 12px; }
+        .viewer .frame svg.tag { position: absolute; left: 30px; top: 26px; width: 190px; height: 108px; opacity: 0.9; }
+        .viewer .laser { position: absolute; left: 10px; right: 10px; height: 2px; background: var(--orange); box-shadow: 0 0 12px 2px rgba(247,137,30,0.7); top: 10px; animation: laser 1.6s ease-in-out infinite alternate; }
+        .viewer.done .laser, .viewer.fail .laser { display: none; }
+        .viewer.done .frame i { border-color: var(--green); }
+        .viewer.fail .frame i { border-color: var(--red); }
+        @keyframes laser { to { top: 146px; } }
+        .viewer p { color: #ffffff; font-size: 14px; margin-top: 24px; text-align: center; padding: 0 30px; line-height: 1.45; }
+        .viewer p small { display: block; color: rgba(255,255,255,0.6); font-size: 12px; margin-top: 4px; }
+        .scan-foot { padding: 14px 16px 18px 16px; display: flex; flex-direction: column; gap: 10px; background: #0b0f14; }
+        .scan-foot .cta.ghost { background: transparent; color: #ffffff; border-color: rgba(255,255,255,0.4); }
+        .scan-err { margin: 0 16px 10px 16px; padding: 12px 14px; border-radius: 10px; background: rgba(229,56,59,0.16); color: #FFD0D1; font-size: 13px; line-height: 1.45; display: none; }
+        .scan-err b { display: block; color: #ffffff; }
+        .scan-err.show { display: block; }
+
+        /* ---------- Form ---------- */
+        .banner { display: flex; gap: 10px; align-items: flex-start; margin: 10px 16px 0 16px; padding: 12px 14px; border-radius: 10px; font-size: 13px; line-height: 1.45; }
+        .banner svg { width: 18px; height: 18px; flex-shrink: 0; margin-top: 1px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .banner b { display: block; }
+        .banner.ok { background: var(--green-tint); color: #1d6b3d; }
+        .banner.ok svg { stroke: var(--green-dark); }
+        .banner.err { background: var(--red-tint); color: #8e1c26; }
+        .banner.err svg { stroke: var(--red); }
+        .banner.warn { background: var(--orange-tint); color: #8a4b0a; }
+        .banner.warn svg { stroke: var(--orange-dark); }
+        .banner.info { background: var(--navy-tint); color: #23446b; }
+        .banner.info svg { stroke: var(--navy); }
+        .banner a { color: inherit; font-weight: 700; }
+        .field { display: block; margin: 18px 16px 0 16px; }
+        .field > span { display: block; font-size: 12px; font-weight: 600; letter-spacing: 0.6px; color: #6a6a6a; text-transform: uppercase; }
+        .field input { width: 100%; border: none; border-bottom: 1.5px solid #D6D9DD; padding: 9px 0 8px 0; font-size: 17px; font-weight: 500; color: var(--ink); outline: none; background: transparent; letter-spacing: 0.4px; }
+        .field input:focus { border-bottom-color: var(--navy); }
+        .field input::placeholder { color: #C2C6CB; font-weight: 400; }
+        .field.bad input { border-bottom-color: var(--red); }
+        .field small { display: block; font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 15px; }
+        .field.bad small { color: var(--red); }
+        .field.scanned input { color: var(--navy); }
+
+        /* ---------- Results ---------- */
+        .result { text-align: center; padding: 26px 24px 0 24px; }
+        .badge-ic { width: 76px; height: 76px; border-radius: 50%; margin: 0 auto; display: flex; align-items: center; justify-content: center; }
+        .badge-ic svg { width: 38px; height: 38px; stroke-width: 2.4; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .badge-ic.ok { background: var(--green-tint); }
+        .badge-ic.ok svg { stroke: var(--green-dark); }
+        .badge-ic.err { background: var(--red-tint); }
+        .badge-ic.err svg { stroke: var(--red); }
+        .result h3 { font-size: 21px; font-weight: 600; margin-top: 16px; }
+        .result p { font-size: 14px; color: var(--ink-2); margin-top: 6px; line-height: 1.45; }
+        .facts { margin: 22px 16px 0 16px; border-radius: 14px; background: var(--surface); padding: 4px 16px; }
+        .fact { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; font-size: 13.5px; color: var(--muted); }
+        .fact + .fact { border-top: 1px solid #E6EAEE; }
+        .fact b { color: var(--ink); font-weight: 600; text-align: right; }
+        .fact.big b { font-size: 18px; color: var(--green-dark); }
+        .fact.total { color: var(--ink); font-weight: 600; }
+
+        /* ---------- Wallet ---------- */
+        /* header as in Global Vouchers: dark-to-light green with the M-PESA pattern */
+        .hero { position: relative; overflow: hidden; padding-bottom: 70px; color: #ffffff; background: linear-gradient(165deg, #0A5A31 0%, #138A47 55%, #22B262 100%); }
+        .hero .pat { position: absolute; right: -120px; top: -40px; width: 300px; opacity: 0.1; pointer-events: none; }
+        .hero .bar { position: relative; }
+        .hero .bar h2 { position: static; flex: 1; min-width: 0; margin: 0 10px 0 6px; text-align: left; font-size: 16px; font-weight: 300; letter-spacing: 0.8px; color: #ffffff; }
+        .hero-brand { display: flex; align-items: center; gap: 8px; }
+        .bal-card { position: relative; z-index: 2; margin: -50px 16px 0 16px; background: #ffffff; border-radius: 16px; box-shadow: 0 8px 24px rgba(30, 158, 79, 0.14); padding: 16px 18px; }
+        .bal-card .lbl { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; letter-spacing: 0.8px; color: #6a6a6a; text-transform: uppercase; }
+        .bal-card .lbl button { background: none; border: none; display: flex; padding: 2px; }
+        .bal-card .lbl svg { width: 20px; height: 20px; stroke: #9a9a9a; stroke-width: 1.6; fill: none; }
+        .bal-card .amt { font-size: 32px; font-weight: 600; color: var(--navy); margin-top: 4px; letter-spacing: -0.3px; }
+        .bal-card .amt small { font-size: 16px; font-weight: 600; margin-right: 4px; color: var(--navy-2); }
+        .bal-card .amt.masked { letter-spacing: 4px; }
+        .bal-card .upd { font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .bal-card .row { display: flex; gap: 10px; margin-top: 14px; }
+        .bal-card .row .cta { height: 44px; font-size: 13.5px; }
+        .bal-card .row .cta svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; }
+        .tabs { display: flex; margin: 18px 16px 0 16px; background: var(--surface); border-radius: 12px; padding: 4px; }
+        .tabs button { flex: 1; border: none; background: none; border-radius: 9px; padding: 10px 0; font-size: 13px; font-weight: 700; letter-spacing: 0.6px; color: #6a6a6a; text-transform: uppercase; }
+        .tabs button.on { background: #ffffff; color: var(--navy); box-shadow: 0 1px 6px rgba(0,0,0,0.08); }
+
+        /* vehicles */
+        .vehicle { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 12px 16px 0 16px; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #ffffff; text-align: left; }
+        .vehicle:hover { border-color: #BFE8CF; }
+        .plate { flex: 0 0 auto; min-width: 92px; height: 40px; border-radius: 6px; border: 2px solid #1c1c1c; background: #ffffff; display: flex; align-items: stretch; overflow: hidden; font-weight: 800; font-size: 14px; letter-spacing: 0.6px; color: #1c1c1c; }
+        .plate em { font-style: normal; background: var(--navy); color: #ffffff; width: 20px; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+        .plate span { padding: 0 8px; display: flex; align-items: center; }
+        .vehicle .t { flex: 1; min-width: 0; }
+        .vehicle .t b { display: block; font-size: 14px; font-weight: 600; }
+        .vehicle .t small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .pill { flex: 0 0 auto; padding: 4px 9px; border-radius: 12px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; }
+        .pill.ok { background: var(--green-tint); color: var(--green-dark); }
+        .pill.err { background: var(--red-tint); color: #B4232A; }
+        .pill.warn { background: var(--orange-tint); color: var(--orange-dark); }
+        .add-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 32px); margin: 12px 16px 0 16px; padding: 14px; border: 1.5px dashed #BFE8CF; border-radius: 14px; background: #F7FCF9; color: var(--navy); font-size: 14px; font-weight: 700; }
+        .add-btn svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; }
+
+        /* history */
+        .chips { display: flex; gap: 8px; overflow-x: auto; padding: 14px 16px 2px 16px; }
+        .chips::-webkit-scrollbar { display: none; }
+        .chip { flex-shrink: 0; border: 1px solid #DADADA; background: #ffffff; border-radius: 16px; padding: 6px 14px; font-size: 12.5px; font-weight: 600; color: #3a3a3a; }
+        .chip.on { background: var(--navy); border-color: var(--navy); color: #ffffff; }
+        .day { font-size: 12.5px; font-weight: 700; letter-spacing: 0.6px; color: #7a7a7a; margin: 16px 16px 4px 16px; text-transform: uppercase; }
+        .tx { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 16px; border: none; background: none; text-align: left; }
+        .tx:hover { background: #FAFBFC; }
+        .tx .ic { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+        .tx .ic svg { width: 20px; height: 20px; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+        .ic.toll { background: var(--navy-tint); }
+        .ic.toll svg { stroke: var(--navy); }
+        .ic.top { background: var(--green-tint); }
+        .ic.top svg { stroke: var(--green-dark); }
+        .ic.bad { background: var(--red-tint); }
+        .ic.bad svg { stroke: var(--red); }
+        .tx .t { flex: 1; min-width: 0; }
+        .tx .t b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .tx .t small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .tx .r { text-align: right; flex: 0 0 auto; }
+        .tx .r b { display: block; font-size: 14px; font-weight: 700; }
+        .tx .r b.plus { color: var(--green-dark); }
+        .tx .r b.muted { color: #a0a0a0; text-decoration: line-through; }
+        .tx .r small { display: block; font-size: 11.5px; margin-top: 2px; font-weight: 600; }
+        .tx .r small.ok { color: var(--green-dark); }
+        .tx .r small.err { color: var(--red); }
+        .empty { text-align: center; padding: 34px 30px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+        .empty svg { width: 46px; height: 46px; stroke: #C5CDD6; stroke-width: 1.5; fill: none; display: block; margin: 0 auto 10px auto; }
+
+        /* ---------- Top up ---------- */
+        .from { margin: 6px 16px 0 16px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface); }
+        .from .lg { width: 38px; height: 38px; border-radius: 10px; background: #ffffff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .from .lg img { width: 30px; }
+        .from span { flex: 1; }
+        .from b { display: block; font-size: 13.5px; font-weight: 600; }
+        .from small { display: block; font-size: 12px; color: var(--muted); margin-top: 1px; }
+        .sec { font-size: 12.5px; font-weight: 700; letter-spacing: 0.6px; color: #6a6a6a; margin: 20px 16px 0 16px; text-transform: uppercase; }
+        .amounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 16px 0 16px; }
+        .amounts button { height: 56px; border-radius: 12px; border: 1.5px solid var(--line); background: #ffffff; font-size: 16px; font-weight: 700; color: var(--ink); }
+        .amounts button small { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-right: 3px; }
+        .amounts button.on { border-color: var(--navy); background: var(--navy-tint); color: var(--navy); box-shadow: 0 0 0 3px rgba(47, 197, 109, 0.14); }
+        .other { display: flex; align-items: center; gap: 8px; margin: 12px 16px 0 16px; padding: 4px 14px; border-radius: 12px; border: 1.5px solid var(--line); }
+        .other.on { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(47, 197, 109, 0.14); }
+        .other.bad { border-color: var(--red); box-shadow: none; }
+        .other span { font-size: 14px; font-weight: 700; color: var(--muted); }
+        .other input { flex: 1; border: none; outline: none; padding: 12px 0; font-size: 17px; font-weight: 600; color: var(--ink); background: transparent; }
+        .other-hint { font-size: 12px; color: var(--muted); margin: 6px 16px 0 18px; min-height: 15px; }
+        .other-hint.bad { color: var(--red); }
+        .sum { margin: 18px 16px 0 16px; border-radius: 14px; background: var(--surface); padding: 4px 16px; }
+
+        /* ---------- PIN ---------- */
+        .pin-head { text-align: center; padding: 26px 24px 0 24px; }
+        .pin-head img { width: 86px; display: block; margin: 0 auto 26px auto; }
+        .pin-head h3 { font-size: 16px; font-weight: 700; letter-spacing: 0.5px; }
+        .pin-head .pin-row { font-size: 13px; line-height: 20px; margin-top: 4px; }
+        .pin-head .pin-row b { font-weight: 700; letter-spacing: 0.5px; margin-right: 10px; }
+        .pin-label { text-align: center; font-size: 11.5px; font-weight: 500; letter-spacing: 0.7px; color: #3a3a3a; margin: auto 0 14px 0; padding-top: 30px; }
+        .pin-dots { display: flex; justify-content: center; gap: 12px; }
+        .pin-dots.shake { animation: shake 0.4s ease; }
+        @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+        .pin-dot { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #D6D6D6; display: flex; align-items: center; justify-content: center; }
+        .pin-dot::after { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--green); transform: scale(0); transition: transform 0.15s; }
+        .pin-dot.filled { border-color: var(--green); }
+        .pin-dot.filled::after { transform: scale(1); }
+        .pin-err { text-align: center; min-height: 18px; margin-top: 10px; font-size: 12.5px; color: var(--red); }
+        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 24px 8px 24px; }
+        .key { background: none; border: none; font-size: 28px; color: #6a6a6a; padding: 9px 0; border-radius: 8px; }
+        .key:active { background: #f4f4f4; }
+        .key.blank { visibility: hidden; }
+        .key svg { width: 28px; height: 28px; display: block; margin: 0 auto; }
+
+        /* ---------- Processing overlay ---------- */
+        .proc { position: absolute; inset: 0; background: rgba(255,255,255,0.97); z-index: 25; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 30px; }
+        .proc.show { display: flex; }
+        .spinner { width: 46px; height: 46px; border-radius: 50%; border: 3.5px solid var(--navy-tint); border-top-color: var(--navy); animation: spin 0.9s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .proc b { font-size: 16px; font-weight: 600; margin-top: 18px; }
+        .proc small { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+        /* ---------- Notification (toll at the gate) ---------- */
+        .push { position: absolute; left: 10px; right: 10px; top: 8px; z-index: 40; background: rgba(28, 28, 28, 0.94); color: #ffffff; border-radius: 14px; padding: 11px 13px; display: flex; gap: 10px; transform: translateY(-140%); transition: transform 0.35s ease; cursor: pointer; }
+        .push.show { transform: none; }
+        .push .lg { width: 34px; height: 34px; border-radius: 9px; background: #ffffff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
+        .push .lg img { width: 32px; }
+        .push b { display: block; font-size: 12px; letter-spacing: 0.4px; opacity: 0.75; font-weight: 600; }
+        .push span { font-size: 13px; line-height: 1.4; }
+
+        /* ---------- Sheet, toast ---------- */
+        .overlay { position: absolute; inset: 0; padding-bottom: 48px; background: rgba(0,0,0,0.42); display: none; z-index: 20; align-items: flex-end; }
+        .overlay.show { display: flex; }
+        .sheet { width: 100%; background: #ffffff; border-radius: 18px 18px 0 0; padding: 10px 18px 18px 18px; max-height: 100%; overflow-y: auto; }
+        .sheet .grab { width: 38px; height: 4px; border-radius: 2px; background: #DADADA; margin: 0 auto 14px auto; }
+        .sheet h3 { font-size: 16px; font-weight: 600; text-align: center; }
+        .sheet p.sub { font-size: 13px; color: var(--muted); text-align: center; margin-top: 4px; line-height: 1.45; }
+        .sheet .cta { margin-top: 14px; }
+        .menu-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 13px 2px; border: none; border-bottom: 1px solid var(--line); background: none; font-size: 14.5px; color: var(--ink); text-align: left; }
+        .menu-row:last-child { border-bottom: 0; }
+        .menu-row .ic { width: 36px; height: 36px; border-radius: 10px; background: var(--surface); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .menu-row .ic svg { width: 19px; height: 19px; stroke: var(--navy); stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .menu-row small { display: block; font-size: 11.5px; color: var(--orange-dark); font-weight: 600; letter-spacing: 0.3px; }
+        .mini-id { display: flex; align-items: center; gap: 12px; padding: 2px 0 12px 0; border-bottom: 1px solid var(--line); }
+        .mini-id .lg { width: 46px; height: 46px; border-radius: 12px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .mini-id .lg img { width: 42px; }
+        .mini-id b { display: block; font-size: 15px; }
+        .mini-id small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+        .toast { position: absolute; left: 50%; bottom: 110px; transform: translateX(-50%) translateY(10px); background: rgba(9, 126, 70, 0.95); color: #ffffff; font-size: 12.5px; font-weight: 600; padding: 10px 16px; border-radius: 10px; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 45; white-space: nowrap; }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        /* ---------- as in the other mini apps (Global Vouchers): review, receipt ---------- */
+        .bar h1 { flex: 1; min-width: 0; margin: 0 10px 0 6px; text-align: left; font-size: 17px; font-weight: 300; letter-spacing: 0.6px; color: #2f2f2f; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .foot.line { border-top: 1px solid var(--line); }
+        .cta.text { background: none; color: var(--green-dark); box-shadow: none; height: 40px; }
+        .card { margin: 0 16px; border-radius: 14px; background: #ffffff; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08); }
+        .v-sum { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+        .v-sum .lg { width: 44px; height: 44px; border-radius: 10px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; overflow: hidden; flex: 0 0 44px; }
+        .v-sum .lg img { width: 40px; }
+        .v-sum b { display: block; font-size: 15px; font-weight: 600; }
+        .v-sum small { display: block; font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+        .rows { padding: 4px 16px; }
+        .rows .row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; font-size: 14px; color: var(--ink-2); }
+        .rows .row b { font-weight: 600; color: var(--ink); text-align: right; }
+        .rows .row.total { margin-top: 4px; padding-top: 14px; border-top: 1px dashed #D8DDDA; font-size: 15px; }
+        .rows .row.total b { font-size: 19px; }
+        .section { margin: 22px 16px 10px 16px; }
+        .section h2 { font-size: 13px; font-weight: 600; letter-spacing: 1px; color: #555555; text-transform: uppercase; }
+        .fact-card { display: flex; align-items: center; gap: 14px; margin: 0 16px 10px 16px; padding: 14px; border: 1px solid #EEF0EF; border-radius: 14px; background: #ffffff; box-shadow: 0 1px 6px rgba(0, 0, 0, 0.04); }
+        .fact-card .ic { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%; background: var(--green-tint); display: flex; align-items: center; justify-content: center; }
+        .fact-card .ic svg { width: 21px; height: 21px; stroke: var(--green-dark); stroke-width: 1.9; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .fact-card .t { flex: 1; min-width: 0; }
+        .fact-card .t b { display: block; font-size: 15px; font-weight: 600; color: var(--ink); }
+        .fact-card .t small { display: block; margin-top: 2px; font-size: 13px; color: #6a6a6a; }
+        .result.gv { padding: 10px 18px 0 18px; }
+        .result.gv .badge-ic { width: 72px; height: 72px; margin-top: 10px; }
+        .receipt { position: relative; margin: 16px 16px 0 16px; padding: 16px 16px 12px 16px; border-radius: 14px; background: #ffffff; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06); }
+        .rc-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+        .rc-head img { height: 16px; }
+        .rc-head span { font-size: 12px; font-weight: 700; letter-spacing: 0.8px; color: var(--muted); text-transform: uppercase; }
+        .rc-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 13px; }
+        .rc-row span { color: var(--muted); }
+        .rc-row b { font-weight: 600; color: var(--ink); text-align: right; }
+        .rc-row.total { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+        .rc-row.total span { color: var(--ink); font-weight: 600; }
+        .rc-row.total b { font-size: 17px; font-weight: 700; color: var(--green-dark); }
+        .rc-cut { height: 0; margin: 8px -16px; border-top: 1.5px dashed #D9DEDB; }
+        .rc-share { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 40px; margin-top: 10px; border: 1.5px solid var(--green); border-radius: 20px; background: #ffffff; color: var(--green-dark); font-size: 13px; font-weight: 700; letter-spacing: 0.4px; }
+        .rc-share svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .support { margin: 16px 24px 0 24px; text-align: center; font-size: 13px; color: var(--muted); }
+        .support a { color: var(--green-dark); font-weight: 600; text-decoration: none; }
+
+        .system-nav { display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; justify-items: center; height: 48px; background: #ffffff; border-top: 1px solid #f0f0f0; flex-shrink: 0; color: #666666; }
+        .system-nav svg { width: 19px; height: 19px; display: block; cursor: pointer; }
+    </style>
+    <script src="assets/prototype-mode.js?v=71"></script>
+</head>
+<body>
+    <div class="mobile-container">
+        <div class="status-bar" id="statusBar">
+            <span class="time">9:00</span>
+            <div class="status-icons">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.71 7.71 12 2h-1v7.59L6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 11 14.41V22h1l5.71-5.71L13.41 12l4.3-4.29ZM13 5.83l1.88 1.88L13 9.59V5.83Zm1.88 10.46L13 18.17v-3.76l1.88 1.88Z"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.1 8.9a14.2 14.2 0 0 1 19.8 0L12.9 20.3a1.1 1.1 0 0 1-1.8 0L2.1 8.9Z"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 3.6v16.1c0 .5-.4.9-.9.9H4.6c-.8 0-1.2-1-.6-1.5L19.4 3c.6-.6 1.5-.2 1.5.6Z"/></svg>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 1.8h4.8c.5 0 .9.4.9.9v1.1H8.7V2.7c0-.5.4-.9.9-.9Z"/><rect x="6.6" y="4.3" width="10.8" height="17.9" rx="2.2"/></svg>
+            </div>
+        </div>
+
+        <!-- ============ Welcome (first visit, no vehicle bound) ============ -->
+        <section class="step" id="stepWelcome">
+            <div class="bar"><button class="icon-btn" onclick="leaveApp()" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></button><span class="cap"></span></div>
+            <div class="scroll">
+                <div class="welcome-top">
+                    <img src="assets/tolo/tolo-logo.png" alt="TOLO - Toll Online Linked Option">
+                    <h1>Pay tolls with M-PESA</h1>
+                    <p>No stopping at the toll gate.</p>
+                </div>
+                <div class="steps3">
+                    <p class="steps-h">How it works</p>
+                    <div class="steps-row">
+                        <span class="st"><i><svg viewBox="0 0 24 24"><path d="M5 16.5V11l2-5h10l2 5v5.5"/><path d="M4 16.5h16V19H4z"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></svg><em>1</em></i><b>Bind vehicle</b><small>Scan or type your RFID details</small></span>
+                        <span class="st"><i><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="12" rx="2.5"/><path d="M15.5 12.5h5"/></svg><em>2</em></i><b>Top up</b><small>Add money from M-PESA</small></span>
+                        <span class="st"><i><svg viewBox="0 0 24 24"><path d="M4 20 8.5 4M20 20 15.5 4M12 6v2.5M12 11v2.5M12 16v2.5"/></svg><em>3</em></i><b>Drive through</b><small>Toll is paid automatically</small></span>
+                    </div>
+                </div>
+            </div>
+            <div class="foot"><button class="cta" onclick="startBind()">BIND VEHICLE<svg class="arrow" viewBox="0 0 24 24"><path d="M4 12h15"/><path d="m13.5 6.5 6 5.5-6 5.5"/></svg></button></div>
+        </section>
+
+        <!-- ============ Bind: scan ============ -->
+        <section class="step" id="stepScan">
+            <div class="bar center"><button class="icon-btn light" onclick="back()" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></button><h2>Scan RFID sticker</h2><span class="spacer"></span></div>
+            <div class="viewer" id="viewer">
+                <div class="frame">
+                    <i></i><i></i><i></i><i></i>
+                    <svg class="tag" viewBox="0 0 190 108"><rect x="1" y="1" width="188" height="106" rx="10" fill="#ffffff" opacity=".12" stroke="#ffffff" stroke-opacity=".35"/><rect x="14" y="16" width="56" height="76" rx="6" fill="#ffffff" opacity=".22"/><path d="M86 34h80M86 54h64M86 74h72" stroke="#ffffff" stroke-opacity=".35" stroke-width="6" stroke-linecap="round"/></svg>
+                    <span class="laser"></span>
+                </div>
+                <p id="scanText">Point your camera at the RFID sticker<small>Hold steady until the details are read</small></p>
+            </div>
+            <div class="scan-err" id="scanErr"><b>We couldn&rsquo;t read this sticker</b>Clean the sticker or try again in better light, or enter the details manually.</div>
+            <div class="scan-foot">
+                <button class="cta orange" id="scanRetry" onclick="runScan()" style="display:none">TRY AGAIN</button>
+                <button class="cta ghost" onclick="back()">ENTER DETAILS MANUALLY</button>
+            </div>
+        </section>
+
+        <!-- ============ Bind vehicle: details form, scan at the bottom ============ -->
+        <section class="step" id="stepForm">
+            <div class="bar center"><button class="icon-btn" onclick="back()" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></button><h2 id="formTitle">Vehicle details</h2><span class="spacer"></span></div>
+            <div class="scroll" id="formBody"></div>
+            <div class="foot">
+                <button class="cta ghost" onclick="openScan()"><svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M7 12h10"/></svg>SCAN RFID STICKER</button>
+                <button class="cta" id="bindGo" onclick="submitBind()" disabled>BIND VEHICLE</button>
+            </div>
+        </section>
+
+        <!-- ============ Bind: success ============ -->
+        <section class="step" id="stepBound">
+            <div class="bar"><button class="icon-btn" onclick="finishBind()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"/></svg></button><h1>Vehicle bound</h1><span class="cap"></span></div>
+            <div class="scroll" id="boundBody"></div>
+            <div class="foot"><button class="cta" onclick="finishBind()">FINISH</button></div>
+        </section>
+
+        <!-- ============ Wallet ============ -->
+        <section class="step" id="stepWallet" data-navy>
+            <div class="scroll" id="walletBody"></div>
+        </section>
+
+        <!-- ============ Top up ============ -->
+        <section class="step" id="stepTopup">
+            <div class="bar center"><button class="icon-btn" onclick="back()" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></button><h2>Top up wallet</h2><span class="spacer"></span></div>
+            <div class="scroll" id="topupBody"></div>
+            <div class="foot"><button class="cta" id="topupGo" onclick="toReview()" disabled>TOP UP</button></div>
+        </section>
+
+        <!-- ============ M-PESA PIN ============ -->
+        <section class="step" id="stepPin">
+            <div class="bar"><button class="icon-btn" onclick="back()" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"/></svg></button></div>
+            <div class="pin-head" id="pinHead"></div>
+            <p class="pin-label">ENTER M-PESA PIN</p>
+            <div class="pin-dots" id="pinDots"><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span></div>
+            <p class="pin-err" id="pinErr"></p>
+            <div class="keypad" id="pinPad"></div>
+        </section>
+
+        <!-- ============ Top up result ============ -->
+        <!-- ============ Review & Pay (as in the other mini apps) ============ -->
+        <section class="step" id="stepReview">
+            <div class="bar"><button class="icon-btn" onclick="back()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"/></svg></button><h1>Review &amp; Pay</h1><span class="cap"></span></div>
+            <div class="scroll" id="reviewBody"></div>
+            <div class="foot line" id="reviewFoot"></div>
+        </section>
+
+        <section class="step" id="stepTopupResult">
+            <div class="bar"><button class="icon-btn" onclick="resetTo(['stepWallet'])" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"/></svg></button><h1 id="resultTitle"></h1><span class="cap"></span></div>
+            <div class="scroll" id="resultBody"></div>
+            <div class="foot" id="resultFoot"></div>
+        </section>
+
+        <!-- ============ Transaction details ============ -->
+        <section class="step" id="stepTx">
+            <div class="bar center"><button class="icon-btn" onclick="back()" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></button><h2>Transaction details</h2><span class="spacer"></span></div>
+            <div class="scroll" id="txBody"></div>
+        </section>
+
+        <div class="proc" id="proc"><div class="spinner"></div><b id="procTitle"></b><small id="procText"></small></div>
+        <div class="push" id="push" onclick="pushTap()"><span class="lg"><img src="assets/tolo/tolo-logo.png" alt=""></span><div><b id="pushHead">TOLO &middot; now</b><span id="pushText"></span></div></div>
+        <div class="overlay sheet-overlay" id="sheet" onclick="if (event.target === this) closeSheet()"><div class="sheet" id="sheetBody"></div></div>
+        <div class="toast" id="toast"></div>
+
+        <div class="system-nav">
+            <svg viewBox="0 0 24 24" fill="none" aria-label="Back" onclick="back()"><path d="M14.8 4.8 6 12l8.8 7.2V4.8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" aria-label="Home" onclick="window.location.href='index.html'"><circle cx="12" cy="12" r="6.9" stroke="currentColor" stroke-width="1.5"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5.4" y="5.4" width="13.2" height="13.2" rx="1.2" stroke="currentColor" stroke-width="1.5"/></svg>
+        </div>
+    </div>
+
+    <script>
+        /* ================================================================
+           Basics
+           ================================================================ */
+        const DAY = 86400000;
+        const NOW = new Date();
+        function money(n) { return (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+        const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        function fmtDate(d) { d = new Date(d); return String(d.getDate()).padStart(2, '0') + '-' + MON[d.getMonth()] + '-' + d.getFullYear(); }
+        function fmtTime(d) { d = new Date(d); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+        function dayLabel(d) {
+            const a = new Date(d); a.setHours(0, 0, 0, 0);
+            const t = new Date(); t.setHours(0, 0, 0, 0);
+            const diff = Math.round((t - a) / DAY);
+            return diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : fmtDate(d);
+        }
+        function newRef(prefix) { const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s = ''; for (let i = 0; i < 9; i++) s += c[Math.floor(Math.random() * c.length)]; return (prefix || 'TL') + s; }
+        const CAPSULE = '<div class="capsule"><button onclick="openMore()" aria-label="More options"><svg viewBox="0 0 24 24" class="dots"><circle cx="5.5" cy="12" r="1.7"/><circle cx="12" cy="12" r="2.2"/><circle cx="18.5" cy="12" r="1.7"/></svg></button><i></i><button onclick="leaveApp()" aria-label="Close mini app"><svg viewBox="0 0 24 24" class="ring"><circle cx="12" cy="12" r="7.6"/><circle cx="12" cy="12" r="2.6" class="core"/></svg></button></div>';
+        document.querySelectorAll('.cap').forEach(c => { c.outerHTML = CAPSULE; });
+
+        /* electronic toll gates (sample tariffs for a private car, ETB) */
+        const GATES = [['Adama', 45], ['Bishoftu', 35], ['Dukem', 25], ['Mojo', 40], ['Tulu Dimtu', 20], ['Batu', 55], ['Meki', 50]];
+        const PRESETS = [25, 50, 100, 250, 500, 1000];
+        const TOPUP_MIN = 10, TOPUP_MAX = 50000;   // placeholders: limits to be confirmed (URS FR-009, section 12)
+        const MAX_VEHICLES = 3;                    // placeholder: to be confirmed with TOLO / ETRE
+
+        /* ================================================================
+           State, by scenario (kept for the run; prototype-mode clears it)
+           ================================================================ */
+        const KEY = 'toloState';
+        const SAMPLE = { account: '1000234567', card: '6201441022901187', plate: '2-A12345' };   // what the sample sticker "reads"
+        function seed(scenario) {
+            const s = { scenario: scenario, mpesa: 6250, hidden: false, balance: 0, vehicles: [], tx: [], updated: NOW.toISOString() };
+            if (scenario === 'new' || scenario === 'scanfail' || scenario === 'bindfail') return s;
+            s.vehicles = [{ id: 'v1', account: SAMPLE.account, card: SAMPLE.card, plate: SAMPLE.plate, bound: new Date(NOW - 40 * DAY).toISOString() }];
+            const at = (days, h, m) => { const d = new Date(NOW - days * DAY); d.setHours(h, m, 0, 0); return d.toISOString(); };
+            /* history as in the URS example: a top up and tolls on 2-A12345 */
+            s.tx = [
+                { id: newRef('TP'), type: 'topup', amount: 500, plate: SAMPLE.plate, on: at(9, 8, 12), status: 'success' },
+                { id: newRef('TL'), type: 'toll', gate: 'Adama', amount: 45, plate: SAMPLE.plate, on: at(8, 7, 48), status: 'success' },
+                { id: newRef('TL'), type: 'toll', gate: 'Adama', amount: 45, plate: SAMPLE.plate, on: at(8, 17, 31), status: 'success' },
+                { id: newRef('TP'), type: 'topup', amount: 250, plate: SAMPLE.plate, on: at(5, 19, 4), status: 'failed', reason: 'M-PESA payment was not completed' },
+                { id: newRef('TL'), type: 'toll', gate: 'Bishoftu', amount: 35, plate: SAMPLE.plate, on: at(3, 9, 20), status: 'success' },
+                { id: newRef('TL'), type: 'toll', gate: 'Mojo', amount: 40, plate: SAMPLE.plate, on: at(1, 13, 5), status: 'success' }
+            ];
+            if (scenario === 'lowbal') {
+                /* a busy fortnight on the expressway: the wallet ran low and the last toll was declined at the gate */
+                [['Batu', 55, 7], ['Meki', 50, 7], ['Batu', 55, 6], ['Meki', 50, 6], ['Adama', 45, 4], ['Adama', 45, 4], ['Mojo', 40, 2], ['Tulu Dimtu', 20, 0]]
+                    .forEach((g, i) => s.tx.push({ id: newRef('TL'), type: 'toll', gate: g[0], amount: g[1], plate: SAMPLE.plate, on: at(g[2], 7 + i % 3, 10 + i * 5), status: 'success' }));
+                s.tx.push({ id: newRef('TL'), type: 'toll', gate: 'Adama', amount: 45, plate: SAMPLE.plate, on: at(0, 9, 40), status: 'declined', reason: 'Insufficient TOLO wallet balance' });
+            }
+            replay(s, 40);
+            return s;
+        }
+        /* walk the history from an opening balance: sets before/after on every movement and the wallet balance */
+        function replay(s, opening) {
+            let bal = opening;
+            s.tx.sort((x, y) => new Date(x.on) - new Date(y.on)).forEach(t => {
+                t.before = bal;
+                if (t.status === 'success') bal += t.type === 'topup' ? t.amount : -t.amount;
+                t.after = bal;
+            });
+            s.balance = Math.round(bal * 100) / 100;
+        }
+        function load() { try { const raw = sessionStorage.getItem(KEY); if (raw) return JSON.parse(raw); } catch (e) {} return null; }
+        function save() { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+        const SCENARIOS = ['new', 'active', 'lowbal', 'scanfail', 'bindfail', 'topupfail'];
+        const asked = new URLSearchParams(location.search).get('tolo');
+        let S = load();
+        if (asked || !S) { S = seed(SCENARIOS.indexOf(asked) >= 0 ? asked : 'new'); save(); }
+
+        /* ================================================================
+           Navigation
+           ================================================================ */
+        let stack = [];
+        const NOTES = {
+            stepWelcome: 'FR-001: the customer reaches TOLO from the M-PESA Mini Apps. Shown until a vehicle is bound (business rule: a vehicle must be bound before the wallet can be used for it).',
+            stepScan: 'FR-003: a successful scan fills Account ID, Card Number and Vehicle Plate Number for the customer to review. If scanning fails, offer TRY AGAIN and manual entry (FR-004).',
+            stepForm: 'FR-002..FR-005: one screen for both ways to bind. Type the details, or SCAN RFID STICKER at the bottom to fill them (FR-003). Details are validated with the TOLO backend before binding. **Field formats here are placeholders** (Account ID 10 digits, Card Number 16 digits, plate like 2-A12345); **scanning technology and the data on the printed RFID are to be confirmed with TOLO/ETRE.**',
+            stepBound: 'FR-006: the confirmation shows Account ID, Card Number and Vehicle Plate Number; FINISH opens the TOLO wallet.',
+            stepWallet: 'FR-007: the balance refreshes after every top up and toll deduction. Tolls are taken automatically when the gate reads the RFID (section 6); the customer never starts a toll payment. Use ••• > Simulate toll gate to demo one.',
+            stepTopup: 'FR-008 / FR-009: preset amounts ETB 25, 50, 100, 250, 500, 1,000 or another amount (numeric, up to 2 decimals). **Min ETB 10 and max ETB 50,000 are placeholders**: top-up and daily/monthly limits are to be confirmed.',
+            stepReview: 'Review & Pay, as in the other mini apps: amount, current and new TOLO balance, total to pay, payer phone and TOLO account, before the M-PESA PIN. Not enough M-PESA balance is caught here.',
+            stepPin: 'FR-010: the customer authorises the top up with the M-PESA PIN.',
+            stepTopupResult: 'FR-011 shows amount, previous and new balance, reference and date/time. FR-012: on failure the TOLO wallet is not credited, and the failed attempt is recorded for reconciliation and support.',
+            stepTx: 'Query History item: date, time, vehicle plate, type, amount, reference and status (URS section 8). Declined tolls are recorded too.'
+        };
+        /* buttons under a developer note (prototype only) */
+        const NOTE_ACTIONS = {
+            stepForm: { label: 'FILL DEMO DATA', run: () => fillDemo() }
+        };
+        function show(entry) {
+            const id = entry.split('@')[0];
+            document.querySelectorAll('.step').forEach(s => s.classList.toggle('active', s.id === id));
+            const bar = document.getElementById('statusBar');
+            bar.classList.toggle('on-dark', id === 'stepScan');
+            if (window.prototypeMode && window.prototypeMode.devNote) window.prototypeMode.devNote(NOTES[id] || '', NOTE_ACTIONS[id]);
+        }
+        function go(entry) { closeSheet(); if (stack[stack.length - 1] !== entry) stack.push(entry); render(entry); show(entry); }
+        function resetTo(entries) { closeSheet(); stack = entries.slice(); const top = stack[stack.length - 1]; render(top); show(top); }
+        function back() {
+            if (document.getElementById('sheet').classList.contains('show')) { closeSheet(); return; }
+            if (busy) return;
+            const top = (stack[stack.length - 1] || '').split('@')[0];
+            if (top === 'stepTopupResult') { resetTo(['stepWallet']); return; }
+            if (top === 'stepBound') { finishBind(); return; }
+            if (top === 'stepScan') stopScan();
+            if (stack.length <= 1) { leaveApp(); return; }
+            stack.pop();
+            const prev = stack[stack.length - 1];
+            render(prev); show(prev);
+        }
+        function render(entry) {
+            const id = entry.split('@')[0];
+            if (id === 'stepWallet') renderWallet();
+            if (id === 'stepTopup') renderTopup();
+        }
+        function leaveApp() {
+            if (busy) { toast('Please wait, your payment is in progress'); return; }
+            window.location.href = 'Mini Apps.html';
+        }
+
+        let toastTimer;
+        function toast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 1800); }
+        function openSheet(html) { document.getElementById('sheetBody').innerHTML = '<div class="grab"></div>' + html; document.getElementById('sheet').classList.add('show'); }
+        function closeSheet() { document.getElementById('sheet').classList.remove('show'); }
+
+        let busy = false;
+        function processing(title, text, ms, then) {
+            busy = true;
+            document.getElementById('procTitle').textContent = title;
+            document.getElementById('procText').textContent = text || '';
+            document.getElementById('proc').classList.add('show');
+            setTimeout(() => { busy = false; document.getElementById('proc').classList.remove('show'); then(); }, ms);
+        }
+
+        /* a toll-style notification across the top of the phone */
+        let pushTimer, pushAction = null;
+        function notify(text, action) {
+            const p = document.getElementById('push');
+            document.getElementById('pushText').textContent = text;
+            pushAction = action || null;
+            p.classList.add('show');
+            clearTimeout(pushTimer);
+            pushTimer = setTimeout(() => p.classList.remove('show'), 5200);
+        }
+        function pushTap() { document.getElementById('push').classList.remove('show'); if (pushAction) pushAction(); }
+
+        /* ================================================================
+           Vehicle binding: method -> scan or manual -> validate -> bound
+           ================================================================ */
+        let form = null;   // { source: 'scan'|'manual', account, card, plate, error, touched }
+        function startBind() {
+            if (S.vehicles.length >= MAX_VEHICLES) { toast('You can bind up to ' + MAX_VEHICLES + ' vehicles'); return; }
+            openForm('manual');
+        }
+
+        let scanTimer = null;
+        function openScan() { go('stepScan'); runScan(); }
+        function stopScan() { clearTimeout(scanTimer); }
+        function runScan() {
+            const v = document.getElementById('viewer');
+            v.className = 'viewer';
+            document.getElementById('scanErr').classList.remove('show');
+            document.getElementById('scanRetry').style.display = 'none';
+            document.getElementById('scanText').innerHTML = 'Point your camera at the RFID sticker<small>Hold steady until the details are read</small>';
+            clearTimeout(scanTimer);
+            scanTimer = setTimeout(() => {
+                if (S.scenario === 'scanfail') {
+                    v.classList.add('fail');
+                    document.getElementById('scanText').innerHTML = 'Sticker not recognised<small>Nothing could be read from it</small>';
+                    document.getElementById('scanErr').classList.add('show');
+                    document.getElementById('scanRetry').style.display = '';
+                    return;
+                }
+                v.classList.add('done');
+                document.getElementById('scanText').innerHTML = 'Sticker read<small>Opening your details...</small>';
+                scanTimer = setTimeout(() => {
+                    stack.pop();   // the camera never stays in the history
+                    openForm('scan');
+                    toast('Details filled from your sticker');
+                }, 700);
+            }, 2300);
+        }
+
+        /* one screen: type the details, or scan the sticker (button at the bottom) to fill them */
+        function openForm(source) {
+            form = source === 'scan'
+                ? { source: 'scan', account: SAMPLE.account, card: SAMPLE.card.replace(/(\d{4})(?=\d)/g, '$1 '), plate: SAMPLE.plate, touched: {} }
+                : { source: 'manual', account: '', card: '', plate: '', touched: {} };
+            document.getElementById('formTitle').textContent = 'Bind vehicle';
+            renderForm();
+            go('stepForm');
+        }
+        const RULES = {
+            account: [v => /^\d{10}$/.test(v.replace(/\s/g, '')), 'Account ID is 10 digits'],
+            card: [v => /^\d{16}$/.test(v.replace(/\s/g, '')), 'Card Number is 16 digits'],
+            plate: [v => /^[1-5]-[A-Z]{0,2}\d{4,6}$/i.test(v.trim()), 'Use the format on your plate, e.g. 2-A12345']
+        };
+        function fieldOk(k) { return RULES[k][0](form[k]); }
+        function renderForm() {
+            const f = (k, label, ph, mode, max) => {
+                const bad = form.touched[k] && form[k] && !fieldOk(k);
+                return '<label class="field' + (bad ? ' bad' : '') + (form.source === 'scan' ? ' scanned' : '') + '"><span>' + label + '</span>'
+                    + '<input id="f_' + k + '" value="' + form[k] + '" placeholder="' + ph + '" inputmode="' + mode + '" maxlength="' + max + '" autocomplete="off" oninput="formInput(\'' + k + '\', this)" onblur="form.touched.' + k + '=true;renderForm()">'
+                    + '<small>' + (bad ? RULES[k][1] : '') + '</small></label>';
+            };
+            document.getElementById('formBody').innerHTML =
+                (form.source === 'scan'
+                    ? '<div class="banner ok"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><div><b>Details read from your RFID sticker</b>Check they match your vehicle before binding.</div></div>'
+                    : '<p class="lead" style="padding-top:2px">Enter your vehicle details or scan the sticker.</p>')
+                + (form.error ? '<div class="banner err"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><div>' + form.error + '</div></div>' : '')
+                + f('account', 'Account ID', 'e.g. 1000234567', 'numeric', 10)
+                + f('card', 'Card Number', 'e.g. 6201 4410 2290 1187', 'numeric', 19)
+                + f('plate', 'Vehicle Plate Number', 'e.g. 2-A12345', 'text', 10)
+                + '<div style="height:12px"></div>';
+            paintBindBtn();
+        }
+        function formInput(k, el) {
+            let v = el.value;
+            if (k === 'account') v = v.replace(/\D/g, '').slice(0, 10);
+            if (k === 'card') v = v.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
+            if (k === 'plate') v = v.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 10);
+            if (v !== el.value) el.value = v;
+            form[k] = v;
+            form.error = null;
+            paintBindBtn();
+        }
+        /* valid sample details (a plate not yet bound), typed as if by the customer */
+        function fillDemo() {
+            if (!form || (stack[stack.length - 1] || '') !== 'stepForm') return;
+            const plates = ['2-A12345', '3-B67890', '1-C24680', '2-AA55123'];
+            const plate = plates.find(p => !S.vehicles.some(v => v.plate === p)) || '4-D' + Math.floor(10000 + Math.random() * 89999);
+            form = { source: 'manual', account: SAMPLE.account, card: SAMPLE.card.replace(/(\d{4})(?=\d)/g, '$1 '), plate: plate, touched: {} };
+            renderForm();
+            toast('Demo data filled');
+        }
+        function paintBindBtn() { document.getElementById('bindGo').disabled = !(fieldOk('account') && fieldOk('card') && fieldOk('plate')); }
+
+        function submitBind() {
+            const plate = form.plate.trim().toUpperCase();
+            if (S.vehicles.some(v => v.plate === plate)) {
+                form.error = '<b>Vehicle already bound</b>' + plate + ' is already linked to your TOLO wallet.';
+                renderForm();
+                return;
+            }
+            processing('Binding your vehicle', 'Checking your details with TOLO...', 1900, () => {
+                if (S.scenario === 'bindfail') {
+                    /* FR-005: invalid details */
+                    form.error = '<b>Unable to bind vehicle.</b>Please verify your Account ID, Card Number and Vehicle Plate Number.';
+                    renderForm();
+                    return;
+                }
+                const v = { id: 'v' + Date.now(), account: form.account, card: form.card.replace(/\s/g, ''), plate: plate, bound: new Date().toISOString() };
+                S.vehicles.push(v);
+                if (S.scenario === 'new') S.scenario = 'active';
+                save();
+                const row = (k, val) => '<div class="row"><span>' + k + '</span><b>' + val + '</b></div>';
+                document.getElementById('boundBody').innerHTML = '<div class="result gv"><div class="badge-ic ok"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>'
+                    + '<h3>Vehicle binding successful.</h3><p>Tolls for this vehicle will now be paid from your TOLO wallet.</p></div>'
+                    + '<div class="card" style="margin-top:20px"><div class="v-sum">' + plateHtml(v.plate) + '<span><b>Vehicle ' + v.plate + '</b><small>Linked to your TOLO wallet</small></span></div>'
+                    + '<div class="rows">' + row('Account ID', v.account) + row('Card Number', v.card.replace(/(\d{4})(?=\d)/g, '$1 ')) + row('Vehicle Plate Number', v.plate) + '</div></div>'
+                    + '<div style="height:12px"></div>';
+                resetTo(['stepBound']);
+            });
+        }
+        function finishBind() { tab = 'vehicles'; resetTo(['stepWallet']); }
+
+        /* ================================================================
+           Wallet: balance, top up, Manage Vehicles | Query History
+           ================================================================ */
+        let tab = 'vehicles', histFilter = 'all';
+        const EYE = '<svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/>';
+        const IC = {
+            toll: '<svg viewBox="0 0 24 24"><path d="M5 20V9h14v11"/><path d="M3 9h18M8 5h8l1 4H7Z"/><path d="M9 13h6"/></svg>',
+            top: '<svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+            bad: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg>'
+        };
+        const plateHtml = (p, small) => '<span class="plate"' + (small ? ' style="height:30px;min-width:0"' : '') + '><em>' + p.split('-')[0] + '</em><span>' + (p.split('-')[1] || '') + '</span></span>';
+        const maskCard = c => '•••• ' + c.slice(-4);
+        const lowGate = () => Math.min.apply(null, GATES.map(g => g[1]));
+
+        function renderWallet() {
+            const declined = S.tx.filter(t => t.type === 'toll' && t.status === 'declined').sort((a, b) => new Date(b.on) - new Date(a.on))[0];
+            const lastDeclinedOpen = declined && !S.tx.some(t => t.type === 'topup' && t.status === 'success' && new Date(t.on) > new Date(declined.on));
+            const h = S.hidden;
+            let html = '<div class="hero"><img class="pat" src="assets/M-PESA-pattern.svg" alt="">'
+                + '<div class="bar"><button class="icon-btn light" onclick="leaveApp()" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></button>'
+                + '<h2>TOLO Payment</h2>' + CAPSULE.replace('class="capsule"', 'class="capsule light"') + '</div></div>'
+                + '<div class="bal-card"><p class="lbl">TOLO wallet balance<button onclick="S.hidden=!S.hidden;save();renderWallet()" aria-label="Show or hide balance">' + EYE + (h ? '<path d="M4 4l16 16"/>' : '') + '</svg></button></p>'
+                + '<p class="amt' + (h ? ' masked' : '') + '">' + (h ? '******' : '<small>ETB</small>' + money(S.balance)) + '</p>'
+                + '<p class="upd">Updated ' + dayLabel(S.updated).toLowerCase() + ', ' + fmtTime(S.updated) + ' &middot; used for tolls on ' + S.vehicles.length + ' vehicle' + (S.vehicles.length === 1 ? '' : 's') + '</p>'
+                + '<div class="row"><button class="cta orange" onclick="openTopup()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>TOP UP</button></div></div>';
+            if (lastDeclinedOpen) {
+                /* URS section 7: insufficient balance at the gate */
+                html += '<div class="banner err"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><div><b>Insufficient TOLO wallet balance.</b>The ETB ' + money(declined.amount) + ' toll at ' + declined.gate + ' gate could not be paid. Please top up your wallet. <a href="#" onclick="openTopup(' + Math.ceil(Math.max(50, declined.amount - S.balance)) + ');return false;">Top up now</a></div></div>';
+            } else if (S.balance < lowGate() * 2) {
+                html += '<div class="banner warn"><svg viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19L12 3.5Z"/><path d="M12 10v4.5M12 17.4v.1"/></svg><div><b>Your balance is low</b>Top up before your next trip so tolls can be paid at the gate.</div></div>';
+            }
+            html += '<div class="tabs"><button class="' + (tab === 'vehicles' ? 'on' : '') + '" onclick="tab=\'vehicles\';renderWallet()">Manage vehicles</button>'
+                + '<button class="' + (tab === 'history' ? 'on' : '') + '" onclick="tab=\'history\';renderWallet()">Query history</button></div>';
+            html += tab === 'vehicles' ? vehiclesHtml() : historyHtml();
+            document.getElementById('walletBody').innerHTML = html + '<div style="height:16px"></div>';
+        }
+
+        function vehiclesHtml() {
+            return S.vehicles.map(v => '<button class="vehicle" onclick="openVehicle(\'' + v.id + '\')">' + plateHtml(v.plate)
+                + '<span class="t"><b>' + v.account + '</b><small>Card ' + maskCard(v.card) + '</small></span>'
+                + '<span class="pill ok">Active</span></button>').join('')
+                + (S.vehicles.length < MAX_VEHICLES
+                    ? '<button class="add-btn" onclick="startBind()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Bind another vehicle</button>'
+                    : '<p class="empty" style="padding:16px 30px">You have bound the maximum of ' + MAX_VEHICLES + ' vehicles.</p>');
+        }
+        function openVehicle(id) {
+            const v = S.vehicles.find(x => x.id === id);
+            const tolls = S.tx.filter(t => t.plate === v.plate && t.type === 'toll' && t.status === 'success');
+            const row = (k, val) => '<div class="fact"><span>' + k + '</span><b>' + val + '</b></div>';
+            openSheet('<div style="text-align:center">' + plateHtml(v.plate) + '</div><h3 style="margin-top:12px">Vehicle ' + v.plate + '</h3>'
+                + '<div class="facts" style="margin:14px 0 0 0">' + row('Account ID', v.account) + row('Card Number', v.card.replace(/(\d{4})(?=\d)/g, '$1 '))
+                + row('Bound on', fmtDate(v.bound)) + row('Tolls paid', tolls.length + ' &middot; ETB ' + money(tolls.reduce((s, t) => s + t.amount, 0))) + '</div>'
+                + '<button class="cta ghost" onclick="tab=\'history\';histFilter=\'all\';closeSheet();renderWallet()">VIEW ITS HISTORY</button>'
+                + '<button class="cta ghost" style="color:#C62F35;border-color:#F3C9CB" onclick="askUnbind(\'' + v.id + '\')">UNBIND VEHICLE</button>');
+        }
+        function askUnbind(id) {
+            const v = S.vehicles.find(x => x.id === id);
+            openSheet('<h3>Unbind ' + v.plate + '?</h3><p class="sub">Tolls for this vehicle will no longer be paid from your TOLO wallet. Your balance and history stay. You can bind it again later.</p>'
+                + '<button class="cta" style="background:#E5383B;box-shadow:none" onclick="unbind(\'' + id + '\')">UNBIND</button><button class="cta ghost" onclick="closeSheet()">CANCEL</button>');
+        }
+        function unbind(id) {
+            const v = S.vehicles.find(x => x.id === id);
+            S.vehicles = S.vehicles.filter(x => x.id !== id);
+            save(); closeSheet();
+            toast(v.plate + ' unbound');
+            if (!S.vehicles.length) { resetTo(['stepWelcome']); return; }
+            renderWallet();
+        }
+
+        function historyHtml() {
+            const list = S.tx.filter(t => histFilter === 'all' || t.type === histFilter).sort((a, b) => new Date(b.on) - new Date(a.on));
+            let html = '<div class="chips">' + [['all', 'All'], ['toll', 'Tolls'], ['topup', 'Top ups']].map(c => '<button class="chip' + (histFilter === c[0] ? ' on' : '') + '" onclick="histFilter=\'' + c[0] + '\';renderWallet()">' + c[1] + '</button>').join('') + '</div>';
+            if (!list.length) return html + '<div class="empty"><svg viewBox="0 0 24 24"><path d="M5 20V9h14v11M3 9h18M8 5h8l1 4H7Z"/></svg>No transactions yet. Tolls and top ups will show here.</div>';
+            let day = '';
+            list.forEach(t => {
+                const d = dayLabel(t.on);
+                if (d !== day) { day = d; html += '<p class="day">' + d + '</p>'; }
+                const ok = t.status === 'success';
+                const ic = !ok ? 'bad' : t.type === 'toll' ? 'toll' : 'top';
+                html += '<button class="tx" onclick="openTx(\'' + t.id + '\')"><span class="ic ' + ic + '">' + IC[ic] + '</span>'
+                    + '<span class="t"><b>' + (t.type === 'toll' ? 'Toll &middot; ' + t.gate + ' gate' : 'Top up from M-PESA') + '</b><small>' + t.plate + ' &middot; ' + fmtTime(t.on) + '</small></span>'
+                    + '<span class="r"><b class="' + (!ok ? 'muted' : t.type === 'topup' ? 'plus' : '') + '">' + (t.type === 'topup' ? '+' : '-') + money(t.amount) + '</b>'
+                    + '<small class="' + (ok ? 'ok' : 'err') + '">' + (ok ? 'Successful' : t.status === 'declined' ? 'Declined' : 'Failed') + '</small></span></button>';
+            });
+            return html;
+        }
+        function openTx(id) {
+            const t = S.tx.find(x => x.id === id), ok = t.status === 'success';
+            const row = (k, val, cls) => '<div class="fact' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + val + '</b></div>';
+            const ic = !ok ? 'err' : 'ok';
+            document.getElementById('txBody').innerHTML = '<div class="result"><div class="badge-ic ' + ic + '"><svg viewBox="0 0 24 24">'
+                + (ok ? '<path d="m5 12.5 4.5 4.5L19 7.5"/>' : '<path d="M7 7l10 10M17 7 7 17"/>') + '</svg></div>'
+                + '<h3>' + (t.type === 'topup' ? '+' : '-') + 'ETB ' + money(t.amount) + '</h3>'
+                + '<p>' + (t.type === 'toll' ? 'Toll at ' + t.gate + ' gate' : 'Top up from M-PESA') + ' &middot; ' + (ok ? 'Successful' : t.status === 'declined' ? 'Declined' : 'Failed') + '</p></div>'
+                + (t.reason ? '<div class="banner err" style="margin-top:16px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><div><b>' + t.reason + '</b>' + (t.type === 'topup' ? 'Your TOLO wallet was not credited and no money was taken.' : 'Top up your wallet so the next toll can be paid.') + '</div></div>' : '')
+                + '<div class="facts">'
+                + row('Type', t.type === 'toll' ? 'Toll' : 'Top up')
+                + (t.type === 'toll' ? row('Toll gate', t.gate + ' (Electronic, RFID)') : row('Paid from', 'M-PESA wallet'))
+                + row('Vehicle', plateHtml(t.plate, true))
+                + row('Date', fmtDate(t.on)) + row('Time', fmtTime(t.on))
+                + row('Reference', t.id)
+                + (ok ? row('Balance before', 'ETB ' + money(t.before)) + row('Balance after', 'ETB ' + money(t.after)) : '')
+                + row('Status', '<span class="pill ' + (ok ? 'ok' : 'err') + '">' + (ok ? 'Successful' : t.status === 'declined' ? 'Declined' : 'Failed') + '</span>')
+                + '</div>' + (!ok ? '<div class="foot" style="padding-top:18px"><button class="cta orange" onclick="openTopup()">TOP UP WALLET</button></div>' : '<div style="height:16px"></div>');
+            go('stepTx');
+        }
+
+        /* ================================================================
+           Top up: amount -> M-PESA PIN -> processing -> result
+           ================================================================ */
+        let topUp = { preset: null, other: '' };
+        function openTopup(suggest) {
+            topUp = { preset: PRESETS.indexOf(suggest) >= 0 ? suggest : null, other: suggest && PRESETS.indexOf(suggest) < 0 ? String(suggest) : '' };
+            if (!suggest) topUp.preset = null;
+            go('stepTopup');
+        }
+        function topAmount() { return topUp.preset || (parseFloat(topUp.other) || 0); }
+        function otherError() {
+            if (!topUp.other) return '';
+            if (!/^\d+(\.\d{1,2})?$/.test(topUp.other)) return 'Enter numbers only, with up to 2 decimals';
+            const n = parseFloat(topUp.other);
+            if (n < TOPUP_MIN) return 'The minimum top up is ETB ' + TOPUP_MIN;
+            if (n > TOPUP_MAX) return 'The maximum top up is ETB ' + money(TOPUP_MAX);
+            return '';
+        }
+        function renderTopup() {
+            document.getElementById('topupBody').innerHTML = '<div class="from"><span class="lg"><img src="assets/tolo/tolo-logo.png" alt=""></span><span><b>TOLO wallet</b><small>Current balance ETB ' + money(S.balance) + '</small></span></div>'
+                + '<p class="sec">Choose an amount</p>'
+                + '<div class="amounts">' + PRESETS.map(a => '<button class="' + (topUp.preset === a ? 'on' : '') + '" onclick="topUp.preset=' + a + ';topUp.other=\'\';renderTopup()"><small>ETB</small>' + a.toLocaleString('en-US') + '</button>').join('') + '</div>'
+                + '<p class="sec">Or other amount</p>'
+                + '<label class="other' + (otherError() ? ' bad' : topUp.other ? ' on' : '') + '" id="otherBox"><span>ETB</span><input id="otherAmt" inputmode="decimal" placeholder="Enter amount" value="' + topUp.other + '" oninput="otherInput(this)"></label>'
+                + '<p class="other-hint' + (otherError() ? ' bad' : '') + '" id="otherHint">' + (otherError() || 'From ETB ' + TOPUP_MIN + ' to ETB ' + money(TOPUP_MAX)) + '</p>'
+                + summaryHtml();
+            paintTopBtn();
+        }
+        function summaryHtml() {
+            const n = topAmount(), ok = n && !otherError();
+            return '<div class="sum" id="topSum">'
+                + '<div class="fact"><span>Pay from</span><b>M-PESA &middot; ETB ' + money(S.mpesa) + '</b></div>'
+                + '<div class="fact"><span>Top up amount</span><b>' + (ok ? 'ETB ' + money(n) : '&ndash;') + '</b></div>'
+                + '<div class="fact total"><span>New TOLO balance</span><b>' + (ok ? 'ETB ' + money(S.balance + n) : '&ndash;') + '</b></div></div>'
+                + (ok && n > S.mpesa ? '<div class="banner err"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><div><b>Not enough M-PESA balance</b>Choose a smaller amount.</div></div>' : '')
+                + '<div style="height:12px"></div>';
+        }
+        function otherInput(el) {
+            topUp.other = el.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1');
+            if (topUp.other !== el.value) el.value = topUp.other;
+            topUp.preset = null;
+            document.querySelectorAll('.amounts button').forEach(b => b.classList.remove('on'));
+            const err = otherError();
+            document.getElementById('otherBox').className = 'other' + (err ? ' bad' : topUp.other ? ' on' : '');
+            const hint = document.getElementById('otherHint');
+            hint.className = 'other-hint' + (err ? ' bad' : '');
+            hint.textContent = err || 'From ETB ' + TOPUP_MIN + ' to ETB ' + money(TOPUP_MAX);
+            const box = document.getElementById('topSum');
+            const tmp = document.createElement('div'); tmp.innerHTML = summaryHtml();
+            box.parentNode.replaceChild(tmp.firstChild, box);
+            paintTopBtn();
+        }
+        function paintTopBtn() {
+            const n = topAmount();
+            document.getElementById('topupGo').disabled = !n || !!otherError() || n > S.mpesa;
+        }
+
+        /* ---------- Review & Pay: what will happen, before the PIN ---------- */
+        const ME = { phone: '0911 032 052' };
+        function toReview() {
+            const n = topAmount(), short = n - S.mpesa;
+            const plates = S.vehicles.map(v => v.plate).join(', ');
+            let html = '<div class="card" style="margin-top:6px">'
+                + '<div class="v-sum"><span class="lg"><img src="assets/tolo/tolo-logo.png" alt=""></span><span><b>TOLO wallet top up</b><small>For ' + plates + '</small></span></div>'
+                + '<div class="rows">'
+                + '<div class="row"><span>Current TOLO balance</span><b>' + money(S.balance) + ' ETB</b></div>'
+                + '<div class="row"><span>Top up amount</span><b>' + money(n) + ' ETB</b></div>'
+                + '<div class="row"><span>New TOLO balance</span><b>' + money(S.balance + n) + ' ETB</b></div>'
+                + '<div class="row total"><span>Total to pay</span><b>' + money(n) + ' ETB</b></div>'
+                + '</div></div>';
+            if (short > 0) {
+                html += '<div class="banner err"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><div><b>Not Enough Money in M-PESA</b>Add money at any M-PESA agent, or choose a smaller amount.</div></div>';
+            }
+            html += '<div class="section"><h2>Payment details</h2></div>'
+                + '<div class="fact-card"><span class="ic"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 18.5h3"/></svg></span><span class="t"><b>Payer Phone Number</b><small>' + ME.phone + '</small></span></div>'
+                + '<div class="fact-card"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="6.5" width="17" height="12" rx="2.5"/><path d="M15.5 12.5h5"/></svg></span><span class="t"><b>Paid to TOLO Account</b><small>' + S.vehicles.map(v => v.account).filter((a, i, l) => l.indexOf(a) === i).join(', ') + '</small></span></div>'
+                + '<div class="fact-card"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span class="t"><b>Paid On ' + fmtDate(new Date()) + '</b><small>Today, when you pay</small></span></div>'
+                + '<div style="height:12px"></div>';
+            document.getElementById('reviewBody').innerHTML = html;
+            document.getElementById('reviewFoot').innerHTML = (short > 0
+                ? '<button class="cta" onclick="back()">CHANGE AMOUNT</button>'
+                : '<button class="cta" onclick="toPin()">PAY<svg class="arrow" viewBox="0 0 24 24"><path d="M4 12h15"/><path d="m13.5 6.5 6 5.5-6 5.5"/></svg></button><button class="cta text" onclick="back()">CHANGE AMOUNT</button>');
+            go('stepReview');
+        }
+
+        /* ---------- M-PESA PIN ---------- */
+        let pin = '';
+        const FINGER = '<svg viewBox="0 0 24 24" fill="none" stroke="#5f5f5f" stroke-width="1.3" stroke-linecap="round"><path d="M6.5 5.2a9 9 0 0 1 11 0M4 9a9.5 9.5 0 0 1 16 0"/><path d="M7.5 19.5c-1-1.4-1.8-3.2-1.8-5.3a6.3 6.3 0 0 1 12.6 0"/><path d="M10.4 20.5c-1.2-1.6-2-3.6-2-6a3.6 3.6 0 0 1 7.2 0c0 1.3 1 2.2 2 2.2"/><path d="M12 14.4c0 2.8 1.3 5 3.5 6.3"/></svg>';
+        function toPin() {
+            pin = '';
+            const n = topAmount();
+            document.getElementById('pinHead').innerHTML = '<img src="assets/M-PESA-Logo-Green.svg" alt="M-PESA">'
+                + '<h3>TOLO WALLET TOP UP</h3>'
+                + '<p class="pin-row"><b>AMOUNT</b>ETB ' + money(n) + '</p>'
+                + '<p class="pin-row"><b>TO</b>TOLO wallet &middot; ' + S.vehicles.map(v => v.plate).join(', ') + '</p>';
+            document.getElementById('pinPad').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'f'].map(k => k === '' ? '<span class="key blank"></span>'
+                : k === 'f' ? '<button class="key" onclick="pinFill()" aria-label="Fingerprint">' + FINGER + '</button>'
+                : '<button class="key" onclick="pinPress(\'' + k + '\')">' + k + '</button>').join('');
+            document.getElementById('pinErr').textContent = '';
+            paintPin();
+            go('stepPin');
+        }
+        function paintPin() { document.querySelectorAll('#pinDots .pin-dot').forEach((d, i) => d.classList.toggle('filled', i < pin.length)); }
+        function pinPress(k) { if (pin.length >= 4) return; document.getElementById('pinErr').textContent = ''; pin += k; paintPin(); if (pin.length === 4) setTimeout(checkPin, 200); }
+        function pinFill() { pin = '1234'; paintPin(); setTimeout(checkPin, 300); }
+        function checkPin() {
+            if (pin === '0000') {
+                const d = document.getElementById('pinDots');
+                d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake');
+                document.getElementById('pinErr').textContent = 'Incorrect PIN. Please try again.';
+                pin = ''; setTimeout(paintPin, 300);
+                return;
+            }
+            stack.pop();   // the PIN never stays in the history
+            const n = topAmount();
+            processing('Topping up your TOLO wallet', 'Paying ETB ' + money(n) + ' from M-PESA...', 2100, () => topupDone(n));
+        }
+        function topupDone(n) {
+            const on = new Date().toISOString(), fail = S.scenario === 'topupfail';
+            const t = { id: newRef('TP'), type: 'topup', amount: n, plate: S.vehicles.map(v => v.plate).join(', '), on: on, status: fail ? 'failed' : 'success', before: S.balance, after: S.balance };
+            if (fail) {
+                t.reason = 'M-PESA payment was not completed';   // FR-012: the failure is still recorded
+            } else {
+                S.mpesa -= n;
+                S.balance = Math.round((S.balance + n) * 100) / 100;
+                t.after = S.balance;
+                S.updated = on;
+            }
+            S.tx.push(t);
+            save();
+            const rc = (k, val, cls) => '<div class="rc-row' + (cls ? ' ' + cls : '') + '"><span>' + k + '</span><b>' + val + '</b></div>';
+            document.getElementById('resultTitle').textContent = fail ? 'Top up failed' : 'Top up complete';
+            document.getElementById('resultBody').innerHTML = fail
+                ? '<div class="result gv"><div class="badge-ic err"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg></div><h3>Top-up unsuccessful.</h3><p>Please try again. Your TOLO wallet was not credited and no money was taken from M-PESA.</p></div>'
+                    + '<div class="receipt"><div class="rc-head"><img src="assets/M-PESA-Logo-Green.svg" alt="M-PESA"><span>Failed payment</span></div>'
+                    + rc('Transaction reference', t.id) + rc('Date', fmtDate(on) + ', ' + fmtTime(on)) + rc('Paid from', 'M-PESA &middot; ' + ME.phone)
+                    + '<div class="rc-cut"></div>' + rc('Top up amount', money(n) + ' ETB') + rc('TOLO balance', money(S.balance) + ' ETB', 'total') + '</div>'
+                    + '<p class="support">Need help? <a href="#" onclick="openHelp();return false;">Contact M-PESA support</a> and quote the reference.</p>'
+                : '<div class="result gv"><div class="badge-ic ok"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div><h3>Top-up successful.</h3><p>Your TOLO wallet is ready for your next toll.</p></div>'
+                    + '<div class="receipt"><div class="rc-head"><img src="assets/M-PESA-Logo-Green.svg" alt="M-PESA"><span>Payment receipt</span></div>'
+                    + rc('Transaction reference', t.id) + rc('Date', fmtDate(on) + ', ' + fmtTime(on))
+                    + rc('Paid to', 'TOLO wallet &middot; ' + S.vehicles.map(v => v.plate).join(', ')) + rc('Paid from', 'M-PESA &middot; ' + ME.phone)
+                    + '<div class="rc-cut"></div>'
+                    + rc('Previous TOLO balance', money(t.before) + ' ETB') + rc('Top up amount', money(n) + ' ETB') + rc('New TOLO balance', money(t.after) + ' ETB', 'total')
+                    + '<button class="rc-share" onclick="shareReceipt(\'' + t.id + '\')"><svg viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg>Share receipt</button></div>'
+                    + '<div style="height:12px"></div>';
+            document.getElementById('resultFoot').innerHTML = fail
+                ? '<button class="cta" onclick="S.scenario=\'active\';save();resetTo([\'stepWallet\',\'stepTopup\'])">TRY AGAIN</button><button class="cta text" onclick="resetTo([\'stepWallet\'])">BACK TO WALLET</button>'
+                : '<button class="cta" onclick="resetTo([\'stepWallet\'])">DONE</button><button class="cta text" onclick="tab=\'history\';resetTo([\'stepWallet\'])">VIEW IN QUERY HISTORY</button>';
+            stack.push('stepTopupResult');
+            show('stepTopupResult');
+        }
+
+        function shareReceipt(ref) {
+            const t = S.tx.find(x => x.id === ref);
+            const text = 'TOLO wallet top up\nReference: ' + t.id + '\nDate: ' + fmtDate(t.on) + ', ' + fmtTime(t.on) + '\nAmount: ETB ' + money(t.amount) + '\nNew TOLO balance: ETB ' + money(t.after);
+            if (navigator.share) { navigator.share({ title: 'TOLO receipt', text: text }).catch(() => {}); return; }
+            try { navigator.clipboard.writeText(text); } catch (e) {}
+            toast('Receipt copied');
+        }
+
+        /* ================================================================
+           At the toll gate (prototype only): the gate reads the RFID and the
+           toll is taken from the TOLO wallet, with no action in the app
+           ================================================================ */
+        function simulateToll() {
+            closeSheet();
+            if (!S.vehicles.length) { toast('Bind a vehicle first'); return; }
+            const g = GATES[Math.floor(Math.random() * GATES.length)], v = S.vehicles[0];
+            const t = { id: newRef('TL'), type: 'toll', gate: g[0], amount: g[1], plate: v.plate, on: new Date().toISOString(), before: S.balance, after: S.balance };
+            if (S.balance >= g[1]) {
+                S.balance = Math.round((S.balance - g[1]) * 100) / 100;
+                t.status = 'success'; t.after = S.balance; S.updated = t.on;
+                notify('ETB ' + money(g[1]) + ' toll paid at ' + g[0] + ' gate for ' + v.plate + '. New TOLO balance ETB ' + money(S.balance) + '.', () => openTx(t.id));
+            } else {
+                t.status = 'declined'; t.reason = 'Insufficient TOLO wallet balance';
+                notify('Insufficient TOLO PAYMENT wallet balance. The ETB ' + money(g[1]) + ' toll at ' + g[0] + ' gate could not be paid. Please top up your wallet.', () => openTopup());
+            }
+            S.tx.push(t);
+            save();
+            if ((stack[stack.length - 1] || '') === 'stepWallet') renderWallet();
+        }
+
+        /* ---------- the capsule's ••• menu ---------- */
+        function openMore() {
+            const row = (icon, label, act, note) => '<button class="menu-row" onclick="' + act + '"><span class="ic"><svg viewBox="0 0 24 24">' + icon + '</svg></span><span>' + label + (note ? '<small>' + note + '</small>' : '') + '</span></button>';
+            openSheet('<div class="mini-id"><span class="lg"><img src="assets/tolo/tolo-logo.png" alt=""></span><span><b>TOLO Payment</b><small>M-PESA mini app &middot; Ethiopian Toll Roads Enterprise</small></span></div>'
+                + row('<path d="M5 20V9h14v11"/><path d="M3 9h18M8 5h8l1 4H7Z"/>', 'Simulate toll gate', 'simulateToll()', 'PROTOTYPE ONLY: drive one vehicle through a gate')
+                + row('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6"/><path d="M12 16.8v.1"/>', 'Help &amp; Support', 'openHelp()')
+                + row('<path d="m12 3.8 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.9l5.8-.8L12 3.8Z"/>', 'Add to Favourites', "closeSheet();toast('Added to your favourite mini apps')")
+                + row('<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/>', 'Share', "closeSheet();toast('Link copied')"));
+        }
+        function openHelp() {
+            openSheet('<h3>Help &amp; Support</h3>'
+                + '<p class="sub" style="text-align:left;margin-top:12px"><b>How are tolls paid?</b><br>When your vehicle passes an electronic toll gate, the gate reads your RFID sticker and takes the toll from your TOLO wallet. You don&rsquo;t need to do anything in the app.</p>'
+                + '<p class="sub" style="text-align:left;margin-top:10px"><b>What if my balance is too low?</b><br>The toll can&rsquo;t be paid from your wallet and you&rsquo;ll be told to top up. Keep enough balance for your trip.</p>'
+                + '<p class="sub" style="text-align:left;margin-top:10px"><b>A toll or top up looks wrong?</b><br>Call M-PESA customer care or contact the Ethiopian Toll Roads Enterprise with the transaction reference from Query History.</p>'
+                + '<button class="cta" onclick="closeSheet()">GOT IT</button>');
+        }
+
+        /* ================================================================
+           Start: welcome until a vehicle is bound, then the wallet
+           ================================================================ */
+        resetTo([S.vehicles.length ? 'stepWallet' : 'stepWelcome']);
+        if (S.scenario === 'lowbal' && asked) setTimeout(() => notify('Insufficient TOLO PAYMENT wallet balance. Please top up your wallet.', () => openTopup()), 900);
+
+    </script>
+</body>
+</html>

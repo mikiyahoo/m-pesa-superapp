@@ -413,7 +413,7 @@
         }
     </style>
 
-    <script src="assets/prototype-mode.js?v=69"></script>
+    <script src="assets/prototype-mode.js?v=71"></script>
 </head>
 <body>
 
@@ -572,7 +572,8 @@
             bus: '<rect x="5" y="3.5" width="14" height="14" rx="2.5"/><path d="M5 11h14M8 20.5v-3M16 20.5v-3"/><circle cx="8.5" cy="14.5" r="0.6"/><circle cx="15.5" cy="14.5" r="0.6"/>',
             cup: '<path d="M5 8.5h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5v-5Z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3.5v2M12 3.5v2"/>',
             x: '<path d="m6 6 12 12M18 6 6 18"/>',
-            loan: '<path d="M4 9.5 12 4l8 5.5"/><path d="M6 10.5v7M10 10.5v7M14 10.5v7M18 10.5v7M4 20h16"/>'
+            loan: '<path d="M4 9.5 12 4l8 5.5"/><path d="M6 10.5v7M10 10.5v7M14 10.5v7M18 10.5v7M4 20h16"/>',
+            road: '<path d="M4 20 8.5 4M20 20 15.5 4"/><path d="M12 6v2.5M12 11v2.5M12 16v2.5" stroke="#F7891E"/>'
         };
 
         const APPS = {
@@ -583,6 +584,7 @@
             pocket:    { name: 'M-PESA Saving',       color: '#1E5BD8', icon: 'wallet', open: 'openPocketMoney()', badge: 'NEW' },
             vouchers:  { name: 'Global Vouchers',     color: '#1E9E4F', icon: 'voucher', open: "window.location.href='Global Vouchers.html'", badge: 'NEW' },
             eriff:     { name: 'Eriff be M-PESA',     color: '#F2A916', icon: 'loan', open: "window.location.href='Eriff Loan.html'", badge: 'NEW' },
+            tolo:      { name: 'TOLO Payment',        color: '#1E9E4F', icon: 'road', open: "window.location.href='Tolo Payment.html'", badge: 'NEW' },
             power:     { name: 'Ethiopia Electricity', color: '#1D8A4E', icon: 'bolt' },
             airline:   { name: 'Ethiopian Airlines',  color: '#E0A100', icon: 'plane' },
             feres:     { name: 'Feres',               color: '#18A14A', icon: 'pin' },
@@ -600,7 +602,7 @@
         }
 
         document.getElementById('recent').innerHTML = ['websprix', 'deliver', 'guzogo', 'java', 'pocket'].map(appButton).join('');
-        document.getElementById('discover').innerHTML = ['eriff', 'vouchers', 'pocket', 'power', 'airline', 'feres', 'halifax'].map(appButton).join('');
+        document.getElementById('discover').innerHTML = ['tolo', 'eriff', 'vouchers', 'pocket', 'power', 'airline', 'feres', 'halifax'].map(appButton).join('');
 
         function openPocketMoney() {
             try { sessionStorage.setItem('savingsReturn', 'Mini Apps.html'); } catch (e) {}
