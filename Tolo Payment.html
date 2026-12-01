@@ -983,7 +983,7 @@
             document.getElementById('reviewBody').innerHTML = html;
             document.getElementById('reviewFoot').innerHTML = (short > 0
                 ? '<button class="cta" onclick="back()">CHANGE AMOUNT</button>'
-                : '<button class="cta" onclick="toPin()">PAY<svg class="arrow" viewBox="0 0 24 24"><path d="M4 12h15"/><path d="m13.5 6.5 6 5.5-6 5.5"/></svg></button><button class="cta text" onclick="back()">CHANGE AMOUNT</button>');
+                : '<button class="cta" onclick="toPin()">PAY<svg class="arrow" viewBox="0 0 24 24"><path d="M4 12h15"/><path d="m13.5 6.5 6 5.5-6 5.5"/></svg></button><button class="cta text" onclick="back()"><svg viewBox="0 0 24 24" style="width:17px;height:17px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round"><path d="M15.5 4.5 19.5 8.5 8.5 19.5H4.5V15.5Z"/><path d="m13.5 6.5 4 4"/></svg>CHANGE AMOUNT</button>');
             go('stepReview');
         }
 
