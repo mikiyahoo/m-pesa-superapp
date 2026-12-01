@@ -213,7 +213,7 @@
         .bal-card .lbl button { background: none; border: none; display: flex; padding: 2px; }
         .bal-card .lbl svg { width: 20px; height: 20px; stroke: #9a9a9a; stroke-width: 1.6; fill: none; }
         .bal-card .amt { font-size: 32px; font-weight: 600; color: var(--navy); margin-top: 4px; letter-spacing: -0.3px; }
-        .bal-card .amt small { font-size: 16px; font-weight: 600; margin-right: 4px; color: var(--navy-2); }
+        .bal-card .amt small { font-size: 16px; font-weight: 600; margin-left: 6px; color: var(--navy-2); }
         .bal-card .amt.masked { letter-spacing: 4px; }
         .bal-card .upd { font-size: 12px; color: var(--muted); margin-top: 2px; }
         .bal-card .row { display: flex; gap: 10px; margin-top: 14px; }
@@ -236,7 +236,7 @@
         .pill.ok { background: var(--green-tint); color: var(--green-dark); }
         .pill.err { background: var(--red-tint); color: #B4232A; }
         .pill.warn { background: var(--orange-tint); color: var(--orange-dark); }
-        .add-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 32px); margin: 12px 16px 0 16px; padding: 14px; border: 1.5px dashed #BFE8CF; border-radius: 14px; background: #F7FCF9; color: var(--navy); font-size: 14px; font-weight: 700; }
+        .add-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 50px; margin: 0; border: 1.5px solid var(--green); border-radius: 25px; background: #ffffff; color: var(--green); font-size: 14px; font-weight: 700; cursor: pointer; }
         .add-btn svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2.2; fill: none; stroke-linecap: round; }
 
         /* history */
@@ -278,7 +278,7 @@
         .sec { font-size: 12.5px; font-weight: 700; letter-spacing: 0.6px; color: #6a6a6a; margin: 20px 16px 0 16px; text-transform: uppercase; }
         .amounts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 10px 16px 0 16px; }
         .amounts button { height: 56px; border-radius: 12px; border: 1.5px solid var(--line); background: #ffffff; font-size: 16px; font-weight: 700; color: var(--ink); }
-        .amounts button small { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-right: 3px; }
+        .amounts button small { font-size: 11.5px; font-weight: 600; color: var(--muted); margin-left: 4px; }
         .amounts button.on { border-color: var(--navy); background: var(--navy-tint); color: var(--navy); box-shadow: 0 0 0 3px rgba(47, 197, 109, 0.14); }
         .other { display: flex; align-items: center; gap: 8px; margin: 12px 16px 0 16px; padding: 4px 14px; border-radius: 12px; border: 1.5px solid var(--line); }
         .other.on { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(47, 197, 109, 0.14); }
@@ -290,25 +290,30 @@
         .sum { margin: 18px 16px 0 16px; border-radius: 14px; background: var(--surface); padding: 4px 16px; }
 
         /* ---------- PIN ---------- */
-        .pin-head { text-align: center; padding: 26px 24px 0 24px; }
-        .pin-head img { width: 86px; display: block; margin: 0 auto 26px auto; }
-        .pin-head h3 { font-size: 16px; font-weight: 700; letter-spacing: 0.5px; }
-        .pin-head .pin-row { font-size: 13px; line-height: 20px; margin-top: 4px; }
+        /* PIN: same layout as the other mini apps (Global Vouchers) */
+        .pin-close { position: absolute; top: 8px; left: 14px; }
+        .pin-close svg { stroke: #3a3a3a; }
+        .pin-head { text-align: center; padding: 38px 24px 0 24px; }
+        .pin-head img { width: 62px; height: 17px; object-fit: contain; display: block; margin: 0 auto 36px auto; }
+        .pin-head h3 { font-size: 17px; font-weight: 700; color: #1c1c1c; letter-spacing: 0.5px; line-height: 22px; }
+        .pin-head .pin-row { font-size: 13px; line-height: 20px; color: #1c1c1c; margin-top: 4px; }
         .pin-head .pin-row b { font-weight: 700; letter-spacing: 0.5px; margin-right: 10px; }
-        .pin-label { text-align: center; font-size: 11.5px; font-weight: 500; letter-spacing: 0.7px; color: #3a3a3a; margin: auto 0 14px 0; padding-top: 30px; }
+        .pin-label { text-align: center; font-size: 11.5px; font-weight: 500; color: #3a3a3a; letter-spacing: 0.7px; margin: 133px 0 14px 0; }
         .pin-dots { display: flex; justify-content: center; gap: 12px; }
         .pin-dots.shake { animation: shake 0.4s ease; }
         @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
         .pin-dot { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #D6D6D6; display: flex; align-items: center; justify-content: center; }
-        .pin-dot::after { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--green); transform: scale(0); transition: transform 0.15s; }
-        .pin-dot.filled { border-color: var(--green); }
+        .pin-dot::after { content: ''; width: 14px; height: 14px; border-radius: 50%; background: #2FC56D; transform: scale(0); transition: transform 0.15s ease; }
+        .pin-dot.filled { border-color: #2FC56D; }
         .pin-dot.filled::after { transform: scale(1); }
-        .pin-err { text-align: center; min-height: 18px; margin-top: 10px; font-size: 12.5px; color: var(--red); }
-        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 24px 8px 24px; }
-        .key { background: none; border: none; font-size: 28px; color: #6a6a6a; padding: 9px 0; border-radius: 8px; }
-        .key:active { background: #f4f4f4; }
+        .pin-dots.shake .pin-dot { border-color: var(--red); }
+        .pin-err { min-height: 18px; margin-top: 10px; text-align: center; font-size: 12.5px; color: var(--red); }
+        .pin-keypad { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0 24px; margin-top: auto; }
+        .key { background: none; border: none; cursor: pointer; border-radius: 8px; }
+        .key:active { background-color: #f4f4f4; }
         .key.blank { visibility: hidden; }
-        .key svg { width: 28px; height: 28px; display: block; margin: 0 auto; }
+        .pin-keypad .key { height: 57px; padding: 0; font-size: 24px; font-weight: 400; color: #5f5f5f; }
+        .pin-keypad .key svg { width: 26px; height: 26px; display: block; margin: 0 auto; }
 
         /* ---------- Processing overlay ---------- */
         .proc { position: absolute; inset: 0; background: rgba(255,255,255,0.97); z-index: 25; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 0 30px; }
@@ -464,6 +469,7 @@
         <!-- ============ Wallet ============ -->
         <section class="step" id="stepWallet" data-navy>
             <div class="scroll" id="walletBody"></div>
+            <div class="foot" id="walletFoot"></div>
         </section>
 
         <!-- ============ Top up ============ -->
@@ -475,12 +481,12 @@
 
         <!-- ============ M-PESA PIN ============ -->
         <section class="step" id="stepPin">
-            <div class="bar"><button class="icon-btn" onclick="back()" aria-label="Cancel"><svg viewBox="0 0 24 24"><path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"/></svg></button></div>
+            <button class="icon-btn pin-close" onclick="back()" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5.5 5.5 18.5 18.5M18.5 5.5 5.5 18.5"/></svg></button>
             <div class="pin-head" id="pinHead"></div>
-            <p class="pin-label">ENTER M-PESA PIN</p>
+            <p class="pin-label">ENTER M-PESA PIN:</p>
             <div class="pin-dots" id="pinDots"><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span><span class="pin-dot"></span></div>
             <p class="pin-err" id="pinErr"></p>
-            <div class="keypad" id="pinPad"></div>
+            <div class="pin-keypad" id="pinPad"></div>
         </section>
 
         <!-- ============ Top up result ============ -->
@@ -717,10 +723,11 @@
         function fieldOk(k) { return RULES[k][0](form[k]); }
         function renderForm() {
             const f = (k, label, ph, mode, max) => {
-                const bad = form.touched[k] && form[k] && !fieldOk(k);
+                const dup = k === 'plate' && form.dup;   // already bound: shown under the plate
+                const bad = dup || (form.touched[k] && form[k] && !fieldOk(k));
                 return '<label class="field' + (bad ? ' bad' : '') + (form.source === 'scan' ? ' scanned' : '') + '"><span>' + label + '</span>'
                     + '<input id="f_' + k + '" value="' + form[k] + '" placeholder="' + ph + '" inputmode="' + mode + '" maxlength="' + max + '" autocomplete="off" oninput="formInput(\'' + k + '\', this)" onblur="form.touched.' + k + '=true;renderForm()">'
-                    + '<small>' + (bad ? RULES[k][1] : '') + '</small></label>';
+                    + '<small>' + (dup ? 'Already bound to your wallet' : bad ? RULES[k][1] : '') + '</small></label>';
             };
             document.getElementById('formBody').innerHTML =
                 (form.source === 'scan'
@@ -741,6 +748,7 @@
             if (v !== el.value) el.value = v;
             form[k] = v;
             form.error = null;
+            if (k === 'plate' && form.dup) { form.dup = false; const f = el.closest('.field'); f.classList.remove('bad'); f.querySelector('small').textContent = ''; }
             paintBindBtn();
         }
         /* valid sample details (a plate not yet bound), typed as if by the customer */
@@ -757,7 +765,7 @@
         function submitBind() {
             const plate = form.plate.trim().toUpperCase();
             if (S.vehicles.some(v => v.plate === plate)) {
-                form.error = '<b>Vehicle already bound</b>' + plate + ' is already linked to your TOLO wallet.';
+                form.dup = true;
                 renderForm();
                 return;
             }
@@ -805,12 +813,12 @@
                 + '<div class="bar"><button class="icon-btn light" onclick="leaveApp()" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></button>'
                 + '<h2>TOLO Payment</h2>' + CAPSULE.replace('class="capsule"', 'class="capsule light"') + '</div></div>'
                 + '<div class="bal-card"><p class="lbl">TOLO wallet balance<button onclick="S.hidden=!S.hidden;save();renderWallet()" aria-label="Show or hide balance">' + EYE + (h ? '<path d="M4 4l16 16"/>' : '') + '</svg></button></p>'
-                + '<p class="amt' + (h ? ' masked' : '') + '">' + (h ? '******' : '<small>ETB</small>' + money(S.balance)) + '</p>'
+                + '<p class="amt' + (h ? ' masked' : '') + '">' + (h ? '******' : money(S.balance) + '<small>ETB</small>') + '</p>'
                 + '<p class="upd">Updated ' + dayLabel(S.updated).toLowerCase() + ', ' + fmtTime(S.updated) + ' &middot; used for tolls on ' + S.vehicles.length + ' vehicle' + (S.vehicles.length === 1 ? '' : 's') + '</p>'
                 + '<div class="row"><button class="cta orange" onclick="openTopup()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>TOP UP</button></div></div>';
             if (lastDeclinedOpen) {
                 /* URS section 7: insufficient balance at the gate */
-                html += '<div class="banner err"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><div><b>Insufficient TOLO wallet balance.</b>The ETB ' + money(declined.amount) + ' toll at ' + declined.gate + ' gate could not be paid. Please top up your wallet. <a href="#" onclick="openTopup(' + Math.ceil(Math.max(50, declined.amount - S.balance)) + ');return false;">Top up now</a></div></div>';
+                html += '<div class="banner err"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><div><b>Insufficient TOLO wallet balance.</b>The ' + money(declined.amount) + ' ETB toll at ' + declined.gate + ' gate could not be paid. Please top up your wallet. <a href="#" onclick="openTopup(' + Math.ceil(Math.max(50, declined.amount - S.balance)) + ');return false;">Top up now</a></div></div>';
             } else if (S.balance < lowGate() * 2) {
                 html += '<div class="banner warn"><svg viewBox="0 0 24 24"><path d="M12 3.5 21.5 20h-19L12 3.5Z"/><path d="M12 10v4.5M12 17.4v.1"/></svg><div><b>Your balance is low</b>Top up before your next trip so tolls can be paid at the gate.</div></div>';
             }
@@ -818,14 +826,18 @@
                 + '<button class="' + (tab === 'history' ? 'on' : '') + '" onclick="tab=\'history\';renderWallet()">Query history</button></div>';
             html += tab === 'vehicles' ? vehiclesHtml() : historyHtml();
             document.getElementById('walletBody').innerHTML = html + '<div style="height:16px"></div>';
+            /* Bind another vehicle sits at the bottom, on the vehicles tab only. */
+            const canBind = tab === 'vehicles' && S.vehicles.length < MAX_VEHICLES;
+            document.getElementById('walletFoot').style.display = canBind ? '' : 'none';
+            document.getElementById('walletFoot').innerHTML = canBind
+                ? '<button class="add-btn" onclick="startBind()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Bind another vehicle</button>' : '';
         }
 
         function vehiclesHtml() {
             return S.vehicles.map(v => '<button class="vehicle" onclick="openVehicle(\'' + v.id + '\')">' + plateHtml(v.plate)
                 + '<span class="t"><b>' + v.account + '</b><small>Card ' + maskCard(v.card) + '</small></span>'
                 + '<span class="pill ok">Active</span></button>').join('')
-                + (S.vehicles.length < MAX_VEHICLES
-                    ? '<button class="add-btn" onclick="startBind()"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Bind another vehicle</button>'
+                + (S.vehicles.length < MAX_VEHICLES ? ''
                     : '<p class="empty" style="padding:16px 30px">You have bound the maximum of ' + MAX_VEHICLES + ' vehicles.</p>');
         }
         function openVehicle(id) {
@@ -834,7 +846,7 @@
             const row = (k, val) => '<div class="fact"><span>' + k + '</span><b>' + val + '</b></div>';
             openSheet('<div style="text-align:center">' + plateHtml(v.plate) + '</div><h3 style="margin-top:12px">Vehicle ' + v.plate + '</h3>'
                 + '<div class="facts" style="margin:14px 0 0 0">' + row('Account ID', v.account) + row('Card Number', v.card.replace(/(\d{4})(?=\d)/g, '$1 '))
-                + row('Bound on', fmtDate(v.bound)) + row('Tolls paid', tolls.length + ' &middot; ETB ' + money(tolls.reduce((s, t) => s + t.amount, 0))) + '</div>'
+                + row('Bound on', fmtDate(v.bound)) + row('Tolls paid', tolls.length + ' &middot; ' + money(tolls.reduce((s, t) => s + t.amount, 0)) + ' ETB') + '</div>'
                 + '<button class="cta ghost" onclick="tab=\'history\';histFilter=\'all\';closeSheet();renderWallet()">VIEW ITS HISTORY</button>'
                 + '<button class="cta ghost" style="color:#C62F35;border-color:#F3C9CB" onclick="askUnbind(\'' + v.id + '\')">UNBIND VEHICLE</button>');
         }
@@ -875,7 +887,7 @@
             const ic = !ok ? 'err' : 'ok';
             document.getElementById('txBody').innerHTML = '<div class="result"><div class="badge-ic ' + ic + '"><svg viewBox="0 0 24 24">'
                 + (ok ? '<path d="m5 12.5 4.5 4.5L19 7.5"/>' : '<path d="M7 7l10 10M17 7 7 17"/>') + '</svg></div>'
-                + '<h3>' + (t.type === 'topup' ? '+' : '-') + 'ETB ' + money(t.amount) + '</h3>'
+                + '<h3>' + (t.type === 'topup' ? '+' : '-') + money(t.amount) + ' ETB' + '</h3>'
                 + '<p>' + (t.type === 'toll' ? 'Toll at ' + t.gate + ' gate' : 'Top up from M-PESA') + ' &middot; ' + (ok ? 'Successful' : t.status === 'declined' ? 'Declined' : 'Failed') + '</p></div>'
                 + (t.reason ? '<div class="banner err" style="margin-top:16px"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><div><b>' + t.reason + '</b>' + (t.type === 'topup' ? 'Your TOLO wallet was not credited and no money was taken.' : 'Top up your wallet so the next toll can be paid.') + '</div></div>' : '')
                 + '<div class="facts">'
@@ -884,7 +896,7 @@
                 + row('Vehicle', plateHtml(t.plate, true))
                 + row('Date', fmtDate(t.on)) + row('Time', fmtTime(t.on))
                 + row('Reference', t.id)
-                + (ok ? row('Balance before', 'ETB ' + money(t.before)) + row('Balance after', 'ETB ' + money(t.after)) : '')
+                + (ok ? row('Balance before', money(t.before) + ' ETB') + row('Balance after', money(t.after) + ' ETB') : '')
                 + row('Status', '<span class="pill ' + (ok ? 'ok' : 'err') + '">' + (ok ? 'Successful' : t.status === 'declined' ? 'Declined' : 'Failed') + '</span>')
                 + '</div>' + (!ok ? '<div class="foot" style="padding-top:18px"><button class="cta orange" onclick="openTopup()">TOP UP WALLET</button></div>' : '<div style="height:16px"></div>');
             go('stepTx');
@@ -904,26 +916,26 @@
             if (!topUp.other) return '';
             if (!/^\d+(\.\d{1,2})?$/.test(topUp.other)) return 'Enter numbers only, with up to 2 decimals';
             const n = parseFloat(topUp.other);
-            if (n < TOPUP_MIN) return 'The minimum top up is ETB ' + TOPUP_MIN;
-            if (n > TOPUP_MAX) return 'The maximum top up is ETB ' + money(TOPUP_MAX);
+            if (n < TOPUP_MIN) return 'The minimum top up is ' + TOPUP_MIN + ' ETB';
+            if (n > TOPUP_MAX) return 'The maximum top up is ' + money(TOPUP_MAX) + ' ETB';
             return '';
         }
         function renderTopup() {
-            document.getElementById('topupBody').innerHTML = '<div class="from"><span class="lg"><img src="assets/tolo/tolo-logo.png" alt=""></span><span><b>TOLO wallet</b><small>Current balance ETB ' + money(S.balance) + '</small></span></div>'
+            document.getElementById('topupBody').innerHTML = '<div class="from"><span class="lg"><img src="assets/tolo/tolo-logo.png" alt=""></span><span><b>TOLO wallet</b><small>Balance: ' + money(S.balance) + ' ETB</small></span></div>'
                 + '<p class="sec">Choose an amount</p>'
-                + '<div class="amounts">' + PRESETS.map(a => '<button class="' + (topUp.preset === a ? 'on' : '') + '" onclick="topUp.preset=' + a + ';topUp.other=\'\';renderTopup()"><small>ETB</small>' + a.toLocaleString('en-US') + '</button>').join('') + '</div>'
+                + '<div class="amounts">' + PRESETS.map(a => '<button class="' + (topUp.preset === a ? 'on' : '') + '" onclick="topUp.preset=' + a + ';topUp.other=\'\';renderTopup()">' + a.toLocaleString('en-US') + '<small>ETB</small></button>').join('') + '</div>'
                 + '<p class="sec">Or other amount</p>'
-                + '<label class="other' + (otherError() ? ' bad' : topUp.other ? ' on' : '') + '" id="otherBox"><span>ETB</span><input id="otherAmt" inputmode="decimal" placeholder="Enter amount" value="' + topUp.other + '" oninput="otherInput(this)"></label>'
-                + '<p class="other-hint' + (otherError() ? ' bad' : '') + '" id="otherHint">' + (otherError() || 'From ETB ' + TOPUP_MIN + ' to ETB ' + money(TOPUP_MAX)) + '</p>'
+                + '<label class="other' + (otherError() ? ' bad' : topUp.other ? ' on' : '') + '" id="otherBox"><input id="otherAmt" inputmode="decimal" placeholder="Enter amount" value="' + topUp.other + '" oninput="otherInput(this)"><span>ETB</span></label>'
+                + '<p class="other-hint' + (otherError() ? ' bad' : '') + '" id="otherHint">' + (otherError() || 'From ' + TOPUP_MIN + ' ETB to ' + money(TOPUP_MAX) + ' ETB') + '</p>'
                 + summaryHtml();
             paintTopBtn();
         }
         function summaryHtml() {
             const n = topAmount(), ok = n && !otherError();
             return '<div class="sum" id="topSum">'
-                + '<div class="fact"><span>Pay from</span><b>M-PESA &middot; ETB ' + money(S.mpesa) + '</b></div>'
-                + '<div class="fact"><span>Top up amount</span><b>' + (ok ? 'ETB ' + money(n) : '&ndash;') + '</b></div>'
-                + '<div class="fact total"><span>New TOLO balance</span><b>' + (ok ? 'ETB ' + money(S.balance + n) : '&ndash;') + '</b></div></div>'
+                + '<div class="fact"><span>Pay from</span><b>M-PESA &middot; ' + money(S.mpesa) + ' ETB</b></div>'
+                + '<div class="fact"><span>Top up amount</span><b>' + (ok ? money(n) + ' ETB' : '&ndash;') + '</b></div>'
+                + '<div class="fact total"><span>New TOLO balance</span><b>' + (ok ? money(S.balance + n) + ' ETB' : '&ndash;') + '</b></div></div>'
                 + (ok && n > S.mpesa ? '<div class="banner err"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><div><b>Not enough M-PESA balance</b>Choose a smaller amount.</div></div>' : '')
                 + '<div style="height:12px"></div>';
         }
@@ -936,7 +948,7 @@
             document.getElementById('otherBox').className = 'other' + (err ? ' bad' : topUp.other ? ' on' : '');
             const hint = document.getElementById('otherHint');
             hint.className = 'other-hint' + (err ? ' bad' : '');
-            hint.textContent = err || 'From ETB ' + TOPUP_MIN + ' to ETB ' + money(TOPUP_MAX);
+            hint.textContent = err || 'From ' + TOPUP_MIN + ' ETB to ' + money(TOPUP_MAX) + ' ETB';
             const box = document.getElementById('topSum');
             const tmp = document.createElement('div'); tmp.innerHTML = summaryHtml();
             box.parentNode.replaceChild(tmp.firstChild, box);
@@ -982,9 +994,9 @@
             pin = '';
             const n = topAmount();
             document.getElementById('pinHead').innerHTML = '<img src="assets/M-PESA-Logo-Green.svg" alt="M-PESA">'
-                + '<h3>TOLO WALLET TOP UP</h3>'
-                + '<p class="pin-row"><b>AMOUNT</b>ETB ' + money(n) + '</p>'
-                + '<p class="pin-row"><b>TO</b>TOLO wallet &middot; ' + S.vehicles.map(v => v.plate).join(', ') + '</p>';
+                + '<h3>TOLO PAYMENT</h3>'
+                + '<div class="pin-row"><b>TOP UP</b>' + money(n) + ' ETB</div>'
+                + '<div class="pin-row"><b>VEHICLE</b>' + S.vehicles.map(v => v.plate).join(', ') + '</div>';
             document.getElementById('pinPad').innerHTML = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'f'].map(k => k === '' ? '<span class="key blank"></span>'
                 : k === 'f' ? '<button class="key" onclick="pinFill()" aria-label="Fingerprint">' + FINGER + '</button>'
                 : '<button class="key" onclick="pinPress(\'' + k + '\')">' + k + '</button>').join('');
@@ -1005,7 +1017,7 @@
             }
             stack.pop();   // the PIN never stays in the history
             const n = topAmount();
-            processing('Topping up your TOLO wallet', 'Paying ETB ' + money(n) + ' from M-PESA...', 2100, () => topupDone(n));
+            processing('Topping up your TOLO wallet', 'Paying ' + money(n) + ' ETB from M-PESA...', 2100, () => topupDone(n));
         }
         function topupDone(n) {
             const on = new Date().toISOString(), fail = S.scenario === 'topupfail';
@@ -1034,18 +1046,19 @@
                     + rc('Paid to', 'TOLO wallet &middot; ' + S.vehicles.map(v => v.plate).join(', ')) + rc('Paid from', 'M-PESA &middot; ' + ME.phone)
                     + '<div class="rc-cut"></div>'
                     + rc('Previous TOLO balance', money(t.before) + ' ETB') + rc('Top up amount', money(n) + ' ETB') + rc('New TOLO balance', money(t.after) + ' ETB', 'total')
-                    + '<button class="rc-share" onclick="shareReceipt(\'' + t.id + '\')"><svg viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg>Share receipt</button></div>'
+                    + '</div>'
                     + '<div style="height:12px"></div>';
             document.getElementById('resultFoot').innerHTML = fail
                 ? '<button class="cta" onclick="S.scenario=\'active\';save();resetTo([\'stepWallet\',\'stepTopup\'])">TRY AGAIN</button><button class="cta text" onclick="resetTo([\'stepWallet\'])">BACK TO WALLET</button>'
-                : '<button class="cta" onclick="resetTo([\'stepWallet\'])">DONE</button><button class="cta text" onclick="tab=\'history\';resetTo([\'stepWallet\'])">VIEW IN QUERY HISTORY</button>';
+                : '<button class="cta ghost" onclick="shareReceipt(\'' + t.id + '\')"><svg viewBox="0 0 24 24" style="width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg>SHARE</button><button class="cta" onclick="resetTo([\'stepWallet\'])">DONE</button>';
+            document.getElementById('resultFoot').classList.toggle('row', !fail);   /* SHARE and DONE side by side */
             stack.push('stepTopupResult');
             show('stepTopupResult');
         }
 
         function shareReceipt(ref) {
             const t = S.tx.find(x => x.id === ref);
-            const text = 'TOLO wallet top up\nReference: ' + t.id + '\nDate: ' + fmtDate(t.on) + ', ' + fmtTime(t.on) + '\nAmount: ETB ' + money(t.amount) + '\nNew TOLO balance: ETB ' + money(t.after);
+            const text = 'TOLO wallet top up\nReference: ' + t.id + '\nDate: ' + fmtDate(t.on) + ', ' + fmtTime(t.on) + '\nAmount: ' + money(t.amount) + ' ETB\nNew TOLO balance: ' + money(t.after) + ' ETB';
             if (navigator.share) { navigator.share({ title: 'TOLO receipt', text: text }).catch(() => {}); return; }
             try { navigator.clipboard.writeText(text); } catch (e) {}
             toast('Receipt copied');
@@ -1063,10 +1076,10 @@
             if (S.balance >= g[1]) {
                 S.balance = Math.round((S.balance - g[1]) * 100) / 100;
                 t.status = 'success'; t.after = S.balance; S.updated = t.on;
-                notify('ETB ' + money(g[1]) + ' toll paid at ' + g[0] + ' gate for ' + v.plate + '. New TOLO balance ETB ' + money(S.balance) + '.', () => openTx(t.id));
+                notify(money(g[1]) + ' ETB' + ' toll paid at ' + g[0] + ' gate for ' + v.plate + '. New TOLO balance ' + money(S.balance) + ' ETB.', () => openTx(t.id));
             } else {
                 t.status = 'declined'; t.reason = 'Insufficient TOLO wallet balance';
-                notify('Insufficient TOLO PAYMENT wallet balance. The ETB ' + money(g[1]) + ' toll at ' + g[0] + ' gate could not be paid. Please top up your wallet.', () => openTopup());
+                notify('Insufficient TOLO PAYMENT wallet balance. The ' + money(g[1]) + ' ETB toll at ' + g[0] + ' gate could not be paid. Please top up your wallet.', () => openTopup());
             }
             S.tx.push(t);
             save();
