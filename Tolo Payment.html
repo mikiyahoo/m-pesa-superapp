@@ -544,7 +544,7 @@
         /* electronic toll gates (sample tariffs for a private car, ETB) */
         const GATES = [['Adama', 45], ['Bishoftu', 35], ['Dukem', 25], ['Mojo', 40], ['Tulu Dimtu', 20], ['Batu', 55], ['Meki', 50]];
         const PRESETS = [25, 50, 100, 250, 500, 1000];
-        const TOPUP_MIN = 10, TOPUP_MAX = 50000;   // placeholders: limits to be confirmed (URS FR-009, section 12)
+        const TOPUP_MIN = 10;   // placeholder: minimum to be confirmed; no maximum shown (URS FR-009, section 12)
         const MAX_VEHICLES = 3;                    // placeholder: to be confirmed with TOLO / ETRE
 
         /* ================================================================
@@ -602,7 +602,7 @@
             stepForm: 'FR-002..FR-005: one screen for both ways to bind. Type the details, or SCAN RFID STICKER at the bottom to fill them (FR-003). Details are validated with the TOLO backend before binding. **Field formats here are placeholders** (Account ID 10 digits, Card Number 16 digits, plate like 2-A12345); **scanning technology and the data on the printed RFID are to be confirmed with TOLO/ETRE.**',
             stepBound: 'FR-006: the confirmation shows Account ID, Card Number and Vehicle Plate Number; FINISH opens the TOLO wallet.',
             stepWallet: 'FR-007: the balance refreshes after every top up and toll deduction. Tolls are taken automatically when the gate reads the RFID (section 6); the customer never starts a toll payment. Use ••• > Simulate toll gate to demo one.',
-            stepTopup: 'FR-008 / FR-009: preset amounts ETB 25, 50, 100, 250, 500, 1,000 or another amount (numeric, up to 2 decimals). **Min ETB 10 and max ETB 50,000 are placeholders**: top-up and daily/monthly limits are to be confirmed.',
+            stepTopup: 'FR-008 / FR-009: preset amounts 25, 50, 100, 250, 500, 1,000 ETB or another amount (numeric, up to 2 decimals). **The 10 ETB minimum is a placeholder**; no maximum is shown. Top-up and daily/monthly limits are to be confirmed. Pay from shows the customer’s M-PESA number only (no balance).',
             stepReview: 'Review & Pay, as in the other mini apps: amount, current and new TOLO balance, total to pay, payer phone and TOLO account, before the M-PESA PIN. Not enough M-PESA balance is caught here.',
             stepPin: 'FR-010: the customer authorises the top up with the M-PESA PIN.',
             stepTopupResult: 'FR-011 shows amount, previous and new balance, reference and date/time. FR-012: on failure the TOLO wallet is not credited, and the failed attempt is recorded for reconciliation and support.',
@@ -917,7 +917,6 @@
             if (!/^\d+(\.\d{1,2})?$/.test(topUp.other)) return 'Enter numbers only, with up to 2 decimals';
             const n = parseFloat(topUp.other);
             if (n < TOPUP_MIN) return 'The minimum top up is ' + TOPUP_MIN + ' ETB';
-            if (n > TOPUP_MAX) return 'The maximum top up is ' + money(TOPUP_MAX) + ' ETB';
             return '';
         }
         function renderTopup() {
@@ -926,14 +925,14 @@
                 + '<div class="amounts">' + PRESETS.map(a => '<button class="' + (topUp.preset === a ? 'on' : '') + '" onclick="topUp.preset=' + a + ';topUp.other=\'\';renderTopup()">' + a.toLocaleString('en-US') + '<small>ETB</small></button>').join('') + '</div>'
                 + '<p class="sec">Or other amount</p>'
                 + '<label class="other' + (otherError() ? ' bad' : topUp.other ? ' on' : '') + '" id="otherBox"><input id="otherAmt" inputmode="decimal" placeholder="Enter amount" value="' + topUp.other + '" oninput="otherInput(this)"><span>ETB</span></label>'
-                + '<p class="other-hint' + (otherError() ? ' bad' : '') + '" id="otherHint">' + (otherError() || 'From ' + TOPUP_MIN + ' ETB to ' + money(TOPUP_MAX) + ' ETB') + '</p>'
+                + '<p class="other-hint' + (otherError() ? ' bad' : '') + '" id="otherHint">' + (otherError() || 'Minimum ' + TOPUP_MIN + ' ETB') + '</p>'
                 + summaryHtml();
             paintTopBtn();
         }
         function summaryHtml() {
             const n = topAmount(), ok = n && !otherError();
             return '<div class="sum" id="topSum">'
-                + '<div class="fact"><span>Pay from</span><b>M-PESA &middot; ' + money(S.mpesa) + ' ETB</b></div>'
+                + '<div class="fact"><span>Pay from</span><b>M-PESA &middot; ' + ME.phone + '</b></div>'
                 + '<div class="fact"><span>Top up amount</span><b>' + (ok ? money(n) + ' ETB' : '&ndash;') + '</b></div>'
                 + '<div class="fact total"><span>New TOLO balance</span><b>' + (ok ? money(S.balance + n) + ' ETB' : '&ndash;') + '</b></div></div>'
                 + (ok && n > S.mpesa ? '<div class="banner err"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.4v.1"/></svg><div><b>Not enough M-PESA balance</b>Choose a smaller amount.</div></div>' : '')
@@ -948,7 +947,7 @@
             document.getElementById('otherBox').className = 'other' + (err ? ' bad' : topUp.other ? ' on' : '');
             const hint = document.getElementById('otherHint');
             hint.className = 'other-hint' + (err ? ' bad' : '');
-            hint.textContent = err || 'From ' + TOPUP_MIN + ' ETB to ' + money(TOPUP_MAX) + ' ETB';
+            hint.textContent = err || 'Minimum ' + TOPUP_MIN + ' ETB';
             const box = document.getElementById('topSum');
             const tmp = document.createElement('div'); tmp.innerHTML = summaryHtml();
             box.parentNode.replaceChild(tmp.firstChild, box);
