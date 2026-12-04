@@ -357,6 +357,27 @@
         .agree a { color: var(--green-dark); font-weight: 700; text-decoration: none; }
         .mini-prog { width: 76px; height: 4px; border-radius: 2px; background: #E6E6E6; overflow: hidden; margin-right: 6px; }
         .mini-prog i { display: block; height: 100%; background: var(--green); }
+        /* ---------- M-PESA data access scope ---------- */
+        .scope-step { overflow: hidden; }
+        .scope-bar { min-height: 50px; padding: 8px 16px; }
+        .scope-bar h2 { font-size: 16px; font-weight: 500; letter-spacing: 0; text-transform: none; }
+        .scope-body { padding: 8px 18px 18px 18px; }
+        .scope-appmark { width: 66px; height: 66px; border-radius: 15px; display: flex; align-items: center; justify-content: center; background: linear-gradient(145deg, #27B463, #2FC56D); box-shadow: 0 4px 10px rgba(47,197,109,0.2); }
+        .scope-appmark svg { width: 42px; height: 42px; stroke: #ffffff; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .scope-title { margin-top: 14px; color: var(--green-dark); font-size: 21px; line-height: 1.15; font-weight: 700; }
+        .scope-copy { margin-top: 6px; color: #777777; font-size: 12.5px; line-height: 1.45; }
+        .scope-label { margin: 24px 0 10px 0; color: #333333; font-size: 11px; font-weight: 700; }
+        .scope-card { padding: 4px 14px; border-radius: 16px; background: #ffffff; box-shadow: 0 2px 12px rgba(0,0,0,0.08); }
+        .scope-row { min-height: 55px; display: flex; align-items: center; gap: 12px; }
+        .scope-row + .scope-row { border-top: 1px solid #F3F3F3; }
+        .scope-row .ic { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--green-tint); color: var(--green-dark); }
+        .scope-row .ic svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .scope-row b { color: #252525; font-size: 12px; font-weight: 600; }
+        .scope-actions { display: flex; gap: 12px; padding: 12px 16px 16px 16px; border-top: 1px solid #F1F1F1; flex-shrink: 0; background: #ffffff; }
+        .scope-actions button { height: 48px; flex: 1; border-radius: 13px; font-size: 13px; font-weight: 600; }
+        .scope-actions .reject { color: #333333; background: #ffffff; border: 1px solid #DDDDDD; }
+        .scope-actions .accept { color: #ffffff; background: var(--green); border: 1px solid var(--green); box-shadow: 0 4px 10px rgba(47,197,109,0.24); }
+        .scope-actions button:active { transform: scale(0.98); }
         .ob-lead { text-align: center; font-size: 11.5px; font-weight: 600; letter-spacing: 0.4px; color: #4a4a4a; text-transform: uppercase; margin: 14px 26px 0 26px; line-height: 1.5; flex-shrink: 0; }
         .banks { margin: 18px 16px 0 16px; }
         .bank-opt { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 10px; border: none; background: #ffffff; border-radius: 8px; box-shadow: 0 3px 12px rgba(0,0,0,0.09); text-align: left; font-size: 12.5px; font-weight: 600; letter-spacing: 0.4px; color: #3a3a3a; text-transform: uppercase; }
@@ -455,6 +476,34 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 1.8h4.8c.5 0 .9.4.9.9v1.1H8.7V2.7c0-.5.4-.9.9-.9Z"/><rect x="6.6" y="4.3" width="10.8" height="17.9" rx="2.2"/></svg>
             </div>
         </div>
+
+        <!-- ============ M-PESA permission request ============ -->
+        <section class="step scope-step" id="stepScope">
+            <div class="bar scope-bar">
+                <button class="icon-btn" onclick="scopeReject()" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5"/><path d="m11 6-6 6 6 6"/></svg></button>
+                <h2>Term Loan</h2>
+                <span class="icon-btn hide"><svg viewBox="0 0 24 24"></svg></span>
+            </div>
+            <div class="scroll scope-body">
+                <div class="scope-appmark" aria-hidden="true">
+                    <svg viewBox="0 0 48 48"><path d="M8 15.5h25a4 4 0 0 1 4 4v16H11a4 4 0 0 1-4-4v-18a4 4 0 0 1 4-4h20"/><path d="M7 20h30M30 27h7"/><circle cx="31.5" cy="27" r="1" fill="#ffffff" stroke="none"/></svg>
+                </div>
+                <h1 class="scope-title">Eriff be M-PESA</h1>
+                <p class="scope-copy">To sign in using M-PESA, Eriff be M-PESA will request to access the following personal details:</p>
+                <h2 class="scope-label">INFORMATION TO BE SHARED</h2>
+                <div class="scope-card">
+                    <div class="scope-row"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20v-1.5a6.5 6.5 0 0 1 13 0V20"/></svg></span><b>First name</b></div>
+                    <div class="scope-row"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 7h14M5 12h10M5 17h6"/></svg></span><b>Middle name</b></div>
+                    <div class="scope-row"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5.5 20v-1.5a6.5 6.5 0 0 1 13 0V20"/></svg></span><b>Last name</b></div>
+                    <div class="scope-row"><span class="ic"><svg viewBox="0 0 24 24"><rect x="6.5" y="2.5" width="11" height="19" rx="2"/><path d="M10 18h4"/></svg></span><b>Mobile number</b></div>
+                    <div class="scope-row"><span class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="2"/><circle cx="12" cy="9" r="2.2"/><path d="M8.5 16c.6-1.7 1.8-2.5 3.5-2.5s2.9.8 3.5 2.5"/></svg></span><b>User ID &amp; ID Number</b></div>
+                </div>
+            </div>
+            <div class="scope-actions">
+                <button class="reject" onclick="scopeReject()">Reject</button>
+                <button class="accept" onclick="scopeAccept()">Accept</button>
+            </div>
+        </section>
 
         <!-- ============ Onboarding: intro ============ -->
         <section class="step" id="stepIntro">
@@ -754,7 +803,7 @@
         }
 
         function seed(scenario) {
-            const s = { scenario: scenario, activated: scenario === 'active', bank: null, statement: false, score: 720,
+            const s = { scenario: scenario, activated: scenario === 'active', scopeAccepted: scenario === 'active', bank: null, statement: false, score: 720,
                 scoreOn: addDays(TODAY, -6).toISOString(), hidden: false, loans: [], tx: [] };
             if (scenario !== 'active') return s;
             s.bank = 'abyssinia'; s.statement = true;
@@ -810,6 +859,7 @@
            ================================================================ */
         let stack = [];
         const NOTES = {
+            stepScope: 'First access to Term Loan asks the customer to share their M-PESA profile details with Eriff be M-PESA. Accept continues to the service introduction; Reject returns to Mini Apps.',
             stepTerms: 'Activation is a one-time opt-in. **ACTIVATE stays disabled until both consents are ticked:** the Terms and Conditions, and data sharing with the partner banks and the credit bureau. **No pricing on this screen for now:** fees are shown on each offer and on the confirm screen. Consents are stored with a timestamp and the T&C version.',
             stepTnc: '**Placeholder text.** The final Terms and Conditions must be supplied by the partner banks and Legal/Compliance and shown in full here, with a version number and effective date. I AGREE ticks the T&C consent and returns to activation.',
             stepBank: 'Not part of onboarding for now: after the activation PIN the customer goes straight to the credit score. Kept for when bank connection is added.',
@@ -856,6 +906,12 @@
             if (id === 'stepTerms') renderTerms();
         }
         function leaveApp() { window.location.href = 'Mini Apps.html'; }
+        function scopeReject() { leaveApp(); }
+        function scopeAccept() {
+            S.scopeAccepted = true;
+            save();
+            resetTo(S.activated ? ['stepHome'] : ['stepIntro']);
+        }
 
         let toastTimer;
         function toast(msg) {
@@ -1510,7 +1566,8 @@
         document.getElementById('failedTop').innerHTML = bmark('abyssinia') + '<h3>Eriff be M-PESA</h3>';
         renderIntro();
         if (S.activated) resetTo(['stepHome']);
-        else if (askScenario === 'submitted' || askScenario === 'failed' || askScenario === 'new' || !S.activated) resetTo(['stepIntro']);
+        else if (S.scopeAccepted) resetTo(['stepIntro']);
+        else resetTo(['stepScope']);
 
     </script>
 </body>
