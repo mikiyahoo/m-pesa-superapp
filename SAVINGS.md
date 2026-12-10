@@ -10,7 +10,7 @@ Select-String -Path 'Savings.html' -Pattern '^\s*(function\s+[\w$]+|const\s+[A-Z
 ```
 
 Use **§25 Function index** as the reliable way to find any symbol by name.
-**Scope note (in-file comment above the state):** *"Locked / Fixed Time Deposit, added to Savings as its own tab. Covers: opt in → plan → amount → review → PIN → account (phase 1); balance inquiry and mini statement (phase 2); maturity withdrawal, rollover and early withdrawal (phase 3); closure (phase 4)."*
+**Scope note (in-file comment above the state):** *"Locked / Fixed Time Deposit, added to Savings as its own tab. Covers: opt in → plan → amount → review → PIN → account (phase 1); mini statement without PIN (phase 2); maturity withdrawal to M-PESA only, rollover and early withdrawal to M-PESA only (phase 3); closure (phase 4)."*
 
 ---
 
@@ -361,28 +361,26 @@ Two places still use their own blocks on purpose: the **fixed deposit pane** kee
 
 | State | Actions |
 |---|---|
-| **Active** | CHECK BALANCE · MINI STATEMENT · EARLY WITHDRAW |
+| **Active** | MINI STATEMENT · EARLY WITHDRAW |
 | **Matured** | WITHDRAW · ROLL OVER · MINI STATEMENT |
-| **Closed** | CHECK BALANCE (disabled) · MINI STATEMENT (disabled) · NEW DEPOSIT, plus a note that the ID is retired |
+| **Closed** | MINI STATEMENT (disabled) · NEW DEPOSIT, plus a note that the ID is retired |
 
 - **Account details accordion** — `accFacts` / `toggleAcc` / `fact`: Account ID, accrued interest (+ "Lost if withdrawn early") or interest earned, total disbursed + closed by, rate, lock period, maturity date.
 - **Transactions** — `history(a)` reversed into `txnRow`, each row with a type-specific icon and colour (deposit, interest posted, interest accrued, bonus, withdraw, rolled over).
 
-**Balance check** — `checkBalance()`: PIN → receipt **BALANCE**, "BALANCE AS OF …", current balance = principal + accrued, with principal / accrued interest / maturity rows, and actions MINI STATEMENT / DONE.
-
-**Mini statement** — `miniStatement()`: PIN → receipt **MINI STATEMENT**, "SENT TO YOUR PHONE BY SMS", the last five movements, plus an SMS carrying the same list.
+**Mini statement** — `miniStatement()`: opens the **MINI STATEMENT** receipt directly without PIN, shows the last five movements, and sends an SMS carrying the same list.
 
 **Maturity choice** — `maturityChoice()`: sheet *"YOUR TERM HAS ENDED · <total> ETB"* → **WITHDRAW** (`startMatureWithdraw`) / **ROLL OVER TO A NEW TERM** (`startRollover`) / **NOT NOW**.
 
-**Maturity withdrawal** — `runMature(dest)`: posts INTEREST POSTED then WITHDRAW, closes the account with `how = 'Maturity withdrawal'` (`closeAccount`), pays the destination, sends an SMS, and shows the receipt **DEPOSIT CLOSED** with deposit + interest earned, a `CLOSED ON` stamp and VIEW WALLET / DONE.
+**Maturity withdrawal** — `runMature(dest)`: posts INTEREST POSTED then WITHDRAW, closes the account with `how = 'Maturity withdrawal'` (`closeAccount`), pays only to the M-PESA wallet, sends an SMS, and shows the receipt **DEPOSIT CLOSED** with deposit + interest earned, a `CLOSED ON` stamp and VIEW WALLET / DONE.
 
-**Payout destination** — `renderPayout()` · `stepPayout`: **M-PESA Wallet** on top plus a dropdown row over all active individual pockets (`destinations`, `destRow`, `destList`, `openDestSheet` / `pickDest`). `payInto(dest, amount)` credits the wallet or the chosen pocket; `payoutContinue()` requires a destination.
+**Payout destination** — `renderPayout()` · `stepPayout`: fixed deposit withdrawals pay only to the **M-PESA Wallet**. No destination selection is shown; `payoutContinue()` confirms the wallet payout before PIN.
 
 **Rollover** — `startRollover()` / `runRollover()`: base = `floor(maturedTotal × 100) / 100`; posts the interest, records ROLLED OVER, closes the old account (`how = 'Rollover to a new term'`), creates the new deposit (topping up any shortfall from the wallet), receipt **DEPOSIT ROLLED OVER — NEW TERM STARTED SUCCESSFULLY**.
 Shortfall sheet — `rollShort()` / `rollTopUp()`: when the matured amount is below the chosen plan's minimum, offers **ADD & CONTINUE** (pays the gap from the wallet, refused when the wallet is short) or **CHOOSE ANOTHER**.
 
 **Early withdrawal** — `startEarly()` · `stepEarly`: an alert banner ("Your deposit matures on X, N days from now. Withdrawing now returns your principal only."), a receipt-style breakdown (principal returned, accrued interest **LOST**, maturity date, status → closed after withdrawal) and a **mandatory consent checkbox** (`toggleConsent`) — *"I understand that I will lose X ETB in interest…"* — that unlocks **WITHDRAW**.
-- `acceptEarly()` → payout destination → `runEarly(dest)`: guards against a deposit that has since matured (delegates to the maturity path), pays **principal only**, records `how = 'Early withdrawal'`, and the receipt shows **INTEREST LOST X ETB** and **CLOSED BEFORE MATURITY**.
+- `acceptEarly()` → M-PESA wallet payout → `runEarly(dest)`: guards against a deposit that has since matured (delegates to the maturity path), pays **principal only**, records `how = 'Early withdrawal'`, and the receipt shows **INTEREST LOST X ETB** and **CLOSED BEFORE MATURITY**.
 - `declineEarly()`: shows the **WITHDRAWAL CANCELLED — YOUR DEPOSIT STAYS LOCKED** receipt and leaves the account open.
 
 **Closure from the ⋮ menu** — `pickToClose()` → `askClose()`: a dialog stating exactly what is paid and what is lost, then PIN → the correct runner (early, or at maturity). A closed deposit cannot be reopened.
@@ -702,8 +700,8 @@ Every function in `Savings.html`, by line. Use this to relocate anything if the 
 | Function | Line | Function | Line |
 |---|---|---|---|
 | `openAccount` / `actionBtn` | 5797 / 5811 | `destinations` / `renderPayout` | 6025 / 6030 |
-| `history` / `txnRow` / `acctEye` / `renderAccount` |  | `payInto` / `destRow` / `destList` |  |
-| `checkBalance` / `miniStatement` | 5943 / 5972 | `openDestSheet` / `pickDestSheet` / `pickDest` |  |
+| `history` / `txnRow` / `acctEye` / `renderAccount` |  | `payInto` |  |
+| `miniStatement` |  |  |  |
 | `maturedTotal` / `maturityChoice` / `startMatureWithdraw` |  | `payoutContinue` / `closeAccount` / `runMature` |  |
 | `startRollover` / `runRollover` | 6179 / 6186 | `openMenu` / `closeMenu` | 6345 / 6371 |
 | `startEarly` / `toggleConsent` / `declineEarly` |  | `openDialog` / `closeDialog` / `pickToClose` / `askClose` |  |
